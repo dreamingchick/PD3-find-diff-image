@@ -48,3 +48,36 @@ test('review request binds the tested revision and resets after edit or import',
  await page.getByLabel('제목',{exact:true}).fill('수정한 버전');await expect(request).toBeDisabled();await expect(page.getByText(/검수 요청 파일 생성됨 · 승인 대기/)).toHaveCount(0);
  await page.getByLabel('검수 초안 불러오기',{exact:true}).setInputFiles({name:'review.json',mimeType:'application/json',buffer:bytes});await expect(page.getByLabel('제목',{exact:true})).toHaveValue('Studio 제작 테스트');await check(page);await expect(request).toBeDisabled();await expect(page.getByText('플레이 테스트 미완료',{exact:true})).toBeVisible();await expect(page.getByLabel('그림과 변경 유형을 직접 확인했어요.',{exact:true})).not.toBeChecked();
 });
+
+
+test('coordinate creation is keyboard reachable and undo/redo does not consume text-field shortcuts',async({page})=>{
+ await editor(page);await expect(page.getByText('자동 저장됨',{exact:true})).toBeVisible();await page.reload();
+ const add=page.getByRole('button',{name:'좌표로 영역 추가',exact:true}),undo=page.getByRole('button',{name:'실행 취소',exact:true}),redo=page.getByRole('button',{name:'다시 실행',exact:true});
+ await expect(add).toBeEnabled();await expect(undo).toBeDisabled();await add.focus();await page.keyboard.press('Enter');
+ await expect(page.getByLabel('영역 X',{exact:true})).toBeFocused();await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
+ await expect(page.getByLabel('영역 X',{exact:true})).toHaveValue('64');await expect(page.getByLabel('영역 폭',{exact:true})).toHaveValue('32');
+ await undo.focus();await page.keyboard.press('Control+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(5);
+ await page.keyboard.press('Control+Shift+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
+ await page.getByLabel('제목',{exact:true}).focus();await page.keyboard.press('Control+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
+ await undo.click();await expect(page.locator('.studio-region-list>button')).toHaveCount(5);await expect(redo).toBeEnabled();
+ await page.getByLabel('제목',{exact:true}).fill('새 편집');await expect(redo).toBeDisabled();
+});
+
+test('undo restores exact geometry and autosaves but never restores stale pixel or review approval',async({page})=>{
+ await editor(page);await check(page);const before=await exported(page);const original=JSON.parse(before.toString());
+ await page.getByRole('button',{name:/^정답 5/}).click();await page.getByLabel('영역 X',{exact:true}).fill('300');
+ await expect(page.locator('.studio-issues')).toContainText('그림 밖');await page.getByRole('button',{name:'실행 취소',exact:true}).click();
+ await expect(page.getByLabel('영역 X',{exact:true})).toHaveValue(String(original.draft.regions[4].box[0]));
+ await expect(page.getByRole('button',{name:'검수 초안 내보내기',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'검수 요청 파일 만들기',exact:true})).toBeDisabled();
+ await check(page);const restored=JSON.parse((await exported(page)).toString());expect(restored.draft).toEqual(original.draft);expect(restored.images).toEqual(original.images);
+ await expect(page.getByText('자동 저장됨',{exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('button',{name:'실행 취소',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'검수 초안 내보내기',exact:true})).toBeDisabled();await check(page);
+});
+
+test('fresh workspace and image replacement discard history without reviving another draft',async({page})=>{
+ await editor(page);await page.getByLabel('제목',{exact:true}).fill('바꾸기 전 초안');const undo=page.getByRole('button',{name:'실행 취소',exact:true});await expect(undo).toBeEnabled();
+ const files=await fixtures(page);await page.getByLabel('원본 이미지',{exact:true}).setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:files.original});
+ await expect(undo).toBeDisabled();await expect(page.getByRole('button',{name:'다시 실행',exact:true})).toBeDisabled();await expect(page.getByLabel('제목',{exact:true})).toHaveValue('바꾸기 전 초안');
+ await page.getByLabel('제목',{exact:true}).fill('다른 이름');await expect(undo).toBeEnabled();await page.getByRole('button',{name:'새 초안',exact:true}).click();
+ await expect(undo).toBeDisabled();await expect(page.locator('.studio-region-list>button')).toHaveCount(0);await expect(page.getByRole('button',{name:'좌표로 영역 추가',exact:true})).toBeDisabled();
+});
