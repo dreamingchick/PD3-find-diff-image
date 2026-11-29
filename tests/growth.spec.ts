@@ -74,7 +74,7 @@ test('database upgrade retains v1 data and blocks legacy snapshot writers',async
   r.onsuccess=()=>r.result.close();r.onerror=e=>e.preventDefault();
  },legacy);
  await page.goto('/');await expect(page.getByLabel('보유 코인 100',{exact:true})).toBeVisible();
- const version=await page.evaluate(()=>new Promise<number>((resolve,reject)=>{const r=indexedDB.open('pd3-progress');r.onsuccess=()=>{const n=r.result.version;r.result.close();resolve(n)};r.onerror=()=>reject(r.error)}));expect(version).toBe(2);
+ const version=await page.evaluate(()=>new Promise<number>((resolve,reject)=>{const r=indexedDB.open('pd3-progress');r.onsuccess=()=>{const n=r.result.version;r.result.close();resolve(n)};r.onerror=()=>reject(r.error)}));expect(version).toBe(3);
  const blocked=await page.evaluate(()=>new Promise<string>(resolve=>{const r=indexedDB.open('pd3-progress',1);r.onsuccess=()=>{r.result.close();resolve('unexpectedly-opened')};r.onerror=e=>{e.preventDefault();resolve(r.error?.name??'unknown')}}));expect(blocked).toBe('VersionError');
  expect((await read(page)).wallet).toEqual({coins:100,xp:60,hints:0,claimed:['sample-001']});
  await page.reload();await expect(page.getByLabel('보유 코인 100',{exact:true})).toBeVisible();
