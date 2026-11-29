@@ -65,3 +65,9 @@
 - IndexedDB schema 3 retains records/wallet/backup compatibility. Daily claims are intentionally device-local and are not restored from progress backups.
 - Repeat-grant economy beyond these goals, server-ranked trust, collectible item inventory, full content expansion and release review remain pending.
 
+
+## Player tutorial increment — 2026-11-29
+
+- M6: optional interactive three-step player tutorial with synthetic public sample art, real zoom/hint controls, accessible close/replay and no progression/reward mutation.
+- Existing 30 approved stages, broader accessibility/localization, performance/security review and final release approval remain pending. This does not complete M6 or authorize production.
+
