@@ -19,7 +19,7 @@ export default function Page(){
  const currentAttempt=useRef(""),pendingHint=useRef(false);
  const acceptProgress=useCallback((p:Progress)=>setProgress(old=>p.revision>=old.revision?p:old),[]);
  const [view,setView]=useState({z:1,x:0,y:0}),[ready,setReady]=useState([false,false]),[error,setError]=useState(false),[menuOpen,setMenuOpen]=useState(false);
- const timer=useRef<ReturnType<typeof setTimeout>|null>(null),hintTime=useRef(3000),recorded=useRef(false),menuRef=useRef<HTMLDialogElement>(null);
+ const timer=useRef<ReturnType<typeof setTimeout>|null>(null),hintTime=useRef(3000),hintStarted=useRef<number|null>(null),recorded=useRef(false),menuRef=useRef<HTMLDialogElement>(null);
  const [foreground,setForeground]=useState(true),[autoPaused,setAutoPaused]=useState(false);
  const foregroundRef=useRef(true);
  const remaining=Math.max(0,stage.limit-elapsed-wrong*5),clear=found.length===answers.length,failed=!clear&&mode==="challenge"&&remaining===0,loaded=screen==="play"&&hydrated&&ready.every(Boolean);
@@ -30,7 +30,7 @@ export default function Page(){
   return()=>{active=false;off();window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",visible)};
  },[acceptProgress]);
  useEffect(()=>{
-  const pause=()=>{foregroundRef.current=false;setForeground(false);if(screen==="play"&&!clear&&!failed){setAutoPaused(true);setMenuOpen(true)}};
+  const pause=()=>{stopHintTimer();foregroundRef.current=false;setForeground(false);if(screen==="play"&&!clear&&!failed){setAutoPaused(true);setMenuOpen(true)}};
   const visible=()=>{if(document.visibilityState!=="visible")pause();else{foregroundRef.current=true;setForeground(true)}};
   const shown=()=>{foregroundRef.current=document.visibilityState==="visible";setForeground(foregroundRef.current)};
   visible();document.addEventListener("visibilitychange",visible);window.addEventListener("pagehide",pause);window.addEventListener("pageshow",shown);
@@ -39,10 +39,14 @@ export default function Page(){
  useEffect(()=>{if(!loaded||clear||failed||menuOpen||!foreground)return;const t=setInterval(()=>{if(foregroundRef.current)setElapsed(v=>v+1)},1000);return()=>clearInterval(t)},[loaded,clear,failed,attempt,menuOpen,foreground]);
  useEffect(()=>{
   if(hint===null||!loaded||clear||failed||menuOpen||!foreground)return;
-  const started=performance.now();timer.current=setTimeout(()=>{hintTime.current=0;setHint(null)},hintTime.current);
-  return()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;hintTime.current=Math.max(0,hintTime.current-(performance.now()-started))};
+  hintStarted.current=performance.now();timer.current=setTimeout(()=>{hintStarted.current=null;timer.current=null;hintTime.current=0;setHint(null)},hintTime.current);
+  return stopHintTimer;
  },[hint,loaded,clear,failed,menuOpen,foreground]);
- useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[]);
+ function stopHintTimer(){
+  if(timer.current)clearTimeout(timer.current);timer.current=null;
+  if(hintStarted.current!==null){hintTime.current=Math.max(0,hintTime.current-(performance.now()-hintStarted.current));hintStarted.current=null}
+ }
+ useEffect(()=>()=>stopHintTimer(),[]);
  useEffect(()=>{if(!hydrated||screen!=="play"||mode!=="normal"||clear||!sessionToken)return;
   saveSession(stageId,{found,wrong,used,hints:hintsUsed,elapsed,attemptId:sessionToken,contentVersion:stage.version}).then(acceptProgress).catch(()=>setStorageError(true));
  },[hydrated,screen,mode,stageId,found,wrong,used,hintsUsed,elapsed,clear,sessionToken,acceptProgress]);
@@ -54,7 +58,7 @@ export default function Page(){
  useEffect(()=>{if(menuOpen)menuRef.current?.showModal();else menuRef.current?.close()},[menuOpen]);
  function reset(id=stageId,m=mode,resume=false,data=progress){
   if(!unlocked(data.records,stages,id))return false;
-  if(timer.current)clearTimeout(timer.current);recorded.current=false;
+  stopHintTimer();recorded.current=false;
   setAttempt(v=>v+1);setStageId(id);setMode(m);setReady([false,false]);setError(false);setView({z:1,x:0,y:0});
   const s=resume&&m==="normal"?resumeSession(data,stages.find(s=>s.id===id)!):undefined;
   const changed=resume&&m==="normal"&&data.sessions[id]&&!s;
@@ -64,7 +68,7 @@ export default function Page(){
  function start(id:string,m:string,push=true){if(!hydrated||!reset(id,m,true))return;setScreen("play");if(push)window.history.pushState({pd3Stage:id,pd3Mode:m},"","#play");window.scrollTo({top:0})}
  function home(back=true){
   if(mode==="normal"&&!clear){const session:Session={found,wrong,used,elapsed,hints:hintsUsed,attemptId:sessionToken,contentVersion:stage.version};setProgress(p=>({...p,sessions:{...p.sessions,[stageId]:session}}));saveSession(stageId,session).then(acceptProgress).catch(()=>setStorageError(true))}
-  if(timer.current)clearTimeout(timer.current);setHint(null);setMenuOpen(false);setScreen("home");
+  stopHintTimer();setHint(null);setMenuOpen(false);setScreen("home");
   if(back&&window.history.state?.pd3Stage)window.history.back();window.scrollTo({top:0});
  }
  const navigation=useRef<(event:PopStateEvent)=>void>(()=>{});
