@@ -1,3 +1,4 @@
+export class RankedError extends Error{constructor(code,message){super(message);this.code=code}}
 export const tokenKey='pd3-ranked-token-v1';
 export function rankedConfig(value){
  if(value?.enabled!==true)return null;
@@ -8,7 +9,7 @@ const messages={unavailable:'오늘의 공식 도전은 준비 중이에요.',ex
 export function createRankedClient(config,readToken=()=>localStorage.getItem(tokenKey)){
  return {call:async(op,data={})=>{
   const token=readToken();const headers={'Content-Type':'application/json',apikey:config.publishableKey};if(token)headers['x-pd3-token']=token;
-  let response,value;try{response=await fetch(config.url+'/functions/v1/pd3-ranked',{method:'POST',headers,body:JSON.stringify({op,data}),signal:AbortSignal.timeout(10000)});value=await response.json()}catch{throw Error('연결을 확인하고 같은 요청을 다시 전송해 주세요.')}
-  if(!response.ok)throw Error(messages[value.error]??'요청을 처리하지 못했어요. 같은 요청으로 다시 시도해 주세요.');return value;
+  let response,value;try{response=await fetch(config.url+'/functions/v1/pd3-ranked',{method:'POST',headers,body:JSON.stringify({op,data}),signal:AbortSignal.timeout(10000)});value=await response.json()}catch{throw new RankedError('network','연결을 확인하고 같은 요청을 다시 전송해 주세요.')}
+  if(!response.ok)throw new RankedError(value.error,messages[value.error]??'요청을 처리하지 못했어요. 같은 요청으로 다시 시도해 주세요.');return value;
  }};
 }

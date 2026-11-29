@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {rankedConfig,createRankedClient,tokenKey} from '../../../packages/ranked-server/client.mjs';
+import {rankedConfig,createRankedClient,tokenKey,RankedError} from '../../../packages/ranked-server/client.mjs';
 import type {RankConfig} from '../../../packages/ranked-server/client.mjs';
 import RankedGame from './RankedGame';import type {DailyChallenge} from './RankedGame';
 type Entry={nickname:string;tag:string;score:number;elapsed:number;wrong:number;hints:number;days?:number};
@@ -10,7 +10,7 @@ export default function RankedPanel(){
  const dialog=useRef<HTMLDialogElement>(null),focusReturn=useRef(false),heading=useRef<HTMLHeadingElement>(null);
  const client=useMemo(()=>config?createRankedClient(config):null,[config]);
  useEffect(()=>{let live=true;fetch('/ranked-config.json').then(r=>r.ok?r.json():{enabled:false}).then(value=>{if(live)setConfig(rankedConfig(value))}).catch(()=>{if(live)setMessage('공식 도전 서버 설정을 불러오지 못했어요.')}).finally(()=>{if(live)setLoaded(true)});return()=>{live=false}},[]);
- useEffect(()=>{if(!client||playing)return;let live=true;Promise.all([client.call('daily'),client.call(board)]).then(([d,b])=>{if(live){setDaily(d);setEntries(b.entries)}}).catch(e=>{if(live)setMessage(e.message)});try{if(localStorage.getItem(tokenKey))client.call('profile').then(p=>{if(live){setNickname(p.nickname??'');setRegistered(!!p.nickname);setIdentity(true)}}).catch(()=>{})}catch{}return()=>{live=false}},[client,board,playing,revision]);
+ useEffect(()=>{if(!client||playing)return;let live=true;Promise.all([client.call('daily'),client.call(board)]).then(([d,b])=>{if(!live)return;setDaily(d);setEntries(b.entries);try{if(localStorage.getItem(tokenKey))client.call('profile').then(p=>{if(live){setNickname(p.nickname??'');setRegistered(!!p.nickname);setIdentity(true)}}).catch(e=>{if(live&&e instanceof RankedError&&e.code==='unauthorized'){try{localStorage.removeItem(tokenKey)}catch{}setIdentity(false);setRegistered(false);setNickname('');setMessage('익명 식별이 만료되었어요. 다음 공식 도전에서 새 번호를 만들어요.')}})}catch{setMessage('익명 식별을 읽지 못했어요. 브라우저 저장 설정을 확인해 주세요.')}}).catch(e=>{if(live)setMessage(e.message)});return()=>{live=false}},[client,board,playing,revision]);
  useEffect(()=>{if(erase)dialog.current?.showModal();else dialog.current?.close()},[erase]);
  useEffect(()=>{if(!playing&&focusReturn.current){focusReturn.current=false;heading.current?.focus()}},[playing]);
  async function start(){if(!client||!daily?.available||busy)return;setBusy(true);setMessage('');try{if(!localStorage.getItem(tokenKey)){const p=await client.call('token');localStorage.setItem(tokenKey,p.token)}setIdentity(true);focusReturn.current=true;setPlaying(true)}catch(e){setMessage(e instanceof Error?e.message:'익명 식별을 저장하지 못했어요. 브라우저 저장 설정을 확인해 주세요.')}finally{setBusy(false)}}
