@@ -51,3 +51,9 @@ Dedicated project creation, initial account/membership bootstrap, worker-secret 
 Validation includes 37 core Node tests, 9 real PostgreSQL grant/RLS cases in an embedded instance, 84 browser cases, 2 worker/real-Python adapter cases, 14 review/catalog Python tests and 3 image-pipeline tests. Private QA additionally compiles and plays a generated catalog after A → B → rollback A, then restores the actual build input. No real content receives synthetic approval. Hosted login and managed-project policy installation are verified separately after setup.
 
 Coverage includes overlap/bounds, normalized judgment, chunked comparison/heatmaps, transparency/outside changes, defensive parsing and ownership of parsed data. Browser cases cover mouse/touch drawing, import/export, image digest mismatch, QA invalidation, autosave/reload, confirmed deletion and test-play isolation across four viewports. Existing game and economy cases remain in the full suite. Private image integration is checked independently in PD3-assets.
+
+## 편집 복구와 좌표 입력
+
+현재 초안의 최근 50회 정보·정답 영역 편집을 실행 취소/다시 실행할 수 있습니다. 편집 이력은 메모리에만 있고 이미지 교체·새 초안·불러오기·새로고침 때 초기화됩니다. 새 편집은 다시 실행 이력을 지웁니다. 되돌린 초안은 기존 자동 저장 경로로 저장되지만 픽셀 검사·직접 확인·플레이 테스트·검수 요청은 되살리지 않으며 다시 검사해야 합니다. 이미지 바이트·기존 게임·보상은 이력에 포함하지 않습니다.
+
+버튼에 포커스가 있을 때 Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y를 사용할 수 있습니다. 입력란·선택란·편집 가능한 텍스트·대화상자 안의 단축키는 가로채지 않습니다. ‘좌표로 영역 추가’는 키보드로 추가하고 X 입력란에 포커스를 옮깁니다. 기본 영역을 실제 차이 위치와 크기로 수정해야 하며 기존 중첩/경계/픽셀 검사를 통과해야 합니다. 최대 7개, 이미지 두 장 필요 조건을 유지합니다.

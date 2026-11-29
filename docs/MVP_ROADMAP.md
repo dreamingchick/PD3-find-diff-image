@@ -96,3 +96,7 @@
 ## Consolidated release-candidate increment
 
 M0–M2 implementation is verified; M3–M6 retain explicit human/content/release boundaries. Server-ranked staging, one-time practice continue, private rights/content gates, small lobby derivatives and static security preparation are implemented. See RELEASE_STATUS.md for the current scope; historical entries above describe earlier states and must not be read as the latest implementation status. All human-only checks are consolidated in FINAL_USER_CHECKLIST.md. Approval of 30 release stages, competition art and public launch is still absent. M7 long-term expansions are not silently included in or declared complete for v1.0.
+
+## Studio production efficiency increment
+
+M4 adds bounded metadata/region undo/redo and keyboard coordinate creation, preserving private-only content and fail-closed revalidation. No new image content or rights approval is inferred. Existing content and human release gates remain unchanged.
