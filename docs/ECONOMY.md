@@ -6,7 +6,7 @@ These values are provisional and live in `packages/game-engine/economy.mjs`.
 | --- | --- |
 | First completion of a picture | 100 coins + 60 EXP |
 | Level interval | 100 total EXP per level |
-| Exchange earned coins for one stock hint | 25 coins |
+| Exchange earned coins for one stock hint | 50 coins |
 | Free hints | One per attempt, used before stock hints |
 
 A picture grants its first-completion reward once across normal and challenge modes. Replays, reloads, retries and another tab cannot grant it again. Repeat rewards, daily caps, challenge continues, collections and missions are not implemented in this increment. Coins have no payment integration.
@@ -52,3 +52,7 @@ A failed local challenge may spend 50 coins once per attempt for 30 extra second
 A free conversion to normal mode retains found answers, wrong inputs, used hints and elapsed time, updates browser history and begins ordinary normal-session persistence. Its clear is a normal clear for records/daily goals. Existing first-clear grants remain stage-idempotent. Official ranked play has neither continue nor normal conversion and never spends the practice wallet.
 
 Validation: one new core case and twelve browser cases across four viewports cover one-time debit, second failure, deliberately aborted receipt write/rollback/retry and free conversion with ordinary first-clear/daily boundaries.
+
+## User balance review — 2026-11-29
+
+The user accepted challenge limits 120/150/180 seconds and practice continue at 50 coins for 30 seconds, once per attempt. Hint exchange felt inexpensive at 25 coins; the user approved 50 coins per stock hint (two exchanges from one 100-coin first clear). Existing wallets, purchased hints and backups keep their stored quantities. Daily goal grants remain 25 coins each; no reward regrant, denomination migration or official-ranked hint change occurs. Multi-tab tests exercise one remaining 50-coin purchase, and historical 75-coin/three-hint state remains intact.
