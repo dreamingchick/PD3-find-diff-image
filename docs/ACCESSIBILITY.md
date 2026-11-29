@@ -12,3 +12,5 @@ Sixteen focused browser cases cover four viewports: desktop, high-DPR portrait, 
 Remaining verification: VoiceOver/TalkBack/desktop screen-reader speech behavior, text scaling and full contrast/authoring-interface audit. Existing visual puzzle mechanics still require visual comparison. No server-ranking trust or public-release approval is provided by these checks.
 
 The user confirmed the prior background pause increment on a physical phone (lock/unlock) before this increment. That device acceptance is retained; it does not verify screen-reader behavior.
+
+The play menu trigger identifies its dialog and expanded state. Private answer-input checks wait for the committed closed state after Escape before interacting with the canvas.
