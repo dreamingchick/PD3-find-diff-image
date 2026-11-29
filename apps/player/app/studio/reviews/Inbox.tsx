@@ -5,7 +5,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {adminConfig,status,one} from '../../../../../packages/studio-core/inbox.mjs';
 import type {InboxRow} from '../../../../../packages/studio-core/inbox.mjs';
 import RegionSurface from '../RegionSurface';
-import {upload,download,packageFile,release} from './files';
+import {upload,download,packageFile,release,requestFileError,uploadErrorText} from './files';
 
 type Member={user_id:string;role:'editor'|'reviewer'|'owner';active:boolean};
 type Preview=Awaited<ReturnType<typeof download>>;
@@ -17,6 +17,8 @@ export default function Inbox(){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[userEmail,setUserEmail]=useState<string|null>(null),[member,setMember]=useState<Member|null>(null);
  const [rows,setRows]=useState<InboxRow[]>([]),[selected,setSelected]=useState<InboxRow|null>(null),[preview,setPreview]=useState<Preview|null>(null),[note,setNote]=useState('');
  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [chosenFile,setChosenFile]=useState<File|null>(null),[uploadError,setUploadError]=useState(''),[uploadProgress,setUploadProgress]=useState(''),[uploading,setUploading]=useState(false);
+ const uploadFeedback=useRef<HTMLParagraphElement>(null),filePicker=useRef<HTMLInputElement>(null);
  const alive=useRef(true),generation=useRef(0),previewRef=useRef<Preview|null>(null),busyRef=useRef(false);
  busyRef.current=busy;
  function clearPreview(){if(previewRef.current)release(previewRef.current.images);previewRef.current=null;setPreview(null)}
@@ -59,16 +61,26 @@ export default function Inbox(){
   const focus=()=>{if(!busyRef.current)void refresh(client)};window.addEventListener('focus',focus);
   return()=>{data.subscription.unsubscribe();window.removeEventListener('focus',focus)};
  },[client]);
+ useEffect(()=>{const input=filePicker.current;if(!input)return;const cancel=()=>{if(!chosenFile)setUploadError('파일이 선택되지 않았어요. 다운로드한 검수 요청 JSON 파일을 다시 선택해 주세요.')};input.addEventListener('cancel',cancel);return()=>input.removeEventListener('cancel',cancel)},[member,chosenFile]);
  async function signIn(){
   if(!client||busy)return;setBusy(true);setMessage('');const token=generation.current;
   try{const result=await client.auth.signInWithPassword({email:email.trim(),password});if(result.error)throw Error('이메일과 비밀번호를 확인해 주세요.');if(alive.current&&token===generation.current)await refresh(client)}
   catch(error){if(alive.current&&token===generation.current)setMessage(errorText(error))}finally{setPassword('');if(alive.current&&token===generation.current)setBusy(false)}
  }
- async function signOut(){if(!client)return;clearData();setUserEmail(null);setPassword('');await client.auth.signOut({scope:'local'});setMessage('로그아웃했어요.')}
+ async function signOut(){if(!client)return;setChosenFile(null);setUploadError('');setUploadProgress('');clearData();setUserEmail(null);setPassword('');await client.auth.signOut({scope:'local'});setMessage('로그아웃했어요.')}
+ function pickFile(file:File|null){
+  setUploadError('');setUploadProgress('');setMessage('');setChosenFile(file);
+  if(file){const problem=requestFileError(file);if(problem){setUploadError(problem);requestAnimationFrame(()=>uploadFeedback.current?.focus())}}
+ }
  async function send(file:File){
-  if(!client||!member||busy)return;const token=generation.current;setBusy(true);setMessage('비공개 검수 요청을 올리고 있어요.');
-  try{await upload(client,file);if(alive.current&&token===generation.current){await refresh(client);setMessage('접수했어요. 서버 이미지 검사 후 승인할 수 있어요.')}}
-  catch(error){if(alive.current&&token===generation.current)setMessage(errorText(error))}finally{if(alive.current&&token===generation.current)setBusy(false)}
+  if(!client||!member){setUploadError('로그인과 관리자 권한을 다시 확인해 주세요.');return}
+  if(busyRef.current){setUploadError('계정 정보를 확인하고 있어요. 잠시 후 업로드 버튼을 다시 눌러 주세요.');return}
+  const token=generation.current;busyRef.current=true;setBusy(true);setUploading(true);setUploadError('');setMessage('');setUploadProgress('검수 요청 파일을 확인하고 있어요.');
+  try{
+   await upload(client,file,text=>{if(alive.current&&token===generation.current)setUploadProgress(text)});
+   if(alive.current&&token===generation.current){setChosenFile(null);setUploadProgress('접수했어요. 서버 이미지 검사 후 승인할 수 있어요.');await refresh(client)}
+  }catch(error){if(alive.current&&token===generation.current){setUploadProgress('');setUploadError(uploadErrorText(error));requestAnimationFrame(()=>uploadFeedback.current?.focus())}}
+  finally{if(alive.current){setUploading(false);if(token===generation.current){busyRef.current=false;setBusy(false)}}}
  }
  async function open(row:InboxRow){
   if(!client||busy)return;clearPreview();setSelected(row);setNote('');setBusy(true);setMessage('');const token=generation.current;
@@ -95,7 +107,13 @@ export default function Inbox(){
   {configState==='ready'&&!userEmail&&<form className="inbox-login" onSubmit={event=>{event.preventDefault();void signIn()}}><h2>관리자 로그인</h2><p>등록된 관리자 계정으로 로그인해 주세요.</p><label>이메일<input aria-label="관리자 이메일" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required disabled={busy}/></label><label>비밀번호<input aria-label="관리자 비밀번호" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy}>로그인</button></form>}
   {userEmail&&<p className="inbox-account">{userEmail} · {member?roleNames[member.role]:'권한 확인 필요'}</p>}
   {member&&<>
-   <section className="inbox-tools"><label>검수 요청 올리기<input aria-label="검수 요청 올리기" type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void send(file)}}/></label><button disabled={busy} onClick={()=>client&&refresh(client)}>새로고침</button><p>편집기에서 만든 검수 요청 파일을 선택하세요. 같은 파일로 업로드를 재시도할 수 있어요.</p></section>
+   <section className="inbox-tools" aria-label="검수 파일 업로드"><label>검수 요청 올리기<input ref={filePicker} aria-label="검수 요청 올리기" type="file" accept=".json,application/json" aria-describedby="inbox-upload-limit" disabled={uploading} onChange={e=>{const file=e.target.files?.[0]??null;e.target.value='';pickFile(file)}}/></label>
+    <button disabled={busy||!chosenFile||Boolean(requestFileError(chosenFile))} onClick={()=>chosenFile&&void send(chosenFile)}>검수 요청 업로드</button><button disabled={busy} onClick={()=>client&&refresh(client)}>새로고침</button>
+    <p id="inbox-upload-limit">검수 요청 JSON 최대 50 MiB · 포함된 이미지 한 장당 최대 16 MiB. 파일을 선택한 뒤 ‘검수 요청 업로드’를 눌러 주세요.</p>
+    <p className="inbox-file-summary" role="status">{chosenFile?`선택한 파일: ${chosenFile.name} · ${(chosenFile.size/1024/1024).toFixed(2)} MiB`:'선택한 파일이 없어요.'}</p>
+    {uploadProgress&&<p role="status" className="inbox-upload-progress">{uploadProgress}</p>}
+    {uploadError&&<p ref={uploadFeedback} tabIndex={-1} role="alert" className="inbox-upload-error">{uploadError}</p>}
+   </section>
    <div className="inbox-workspace"><section className="inbox-list" aria-label="검수 요청 목록"><h2>최근 요청 <small>{rows.length}</small></h2>{!rows.length&&<p>아직 접수된 요청이 없어요.</p>}{rows.map(row=><button key={row.digest} disabled={busy} aria-pressed={selected?.digest===row.digest} onClick={()=>open(row)}><strong>{title(row)}</strong><span>{status(row)}</span><small>{row.digest.slice(0,12)}</small></button>)}</section>
     <section className="inbox-detail" aria-label="검수 상세">{!selected?<p>확인할 그림을 선택하세요.</p>:<><div className="inbox-detail-title"><h2>{title(selected)}</h2><span>{status(selected)}</span></div><p className="inbox-version">내용 버전 {selected.digest.slice(0,12)}</p>
      {preview&&<><div className="studio-pictures">{preview.images.map((im,side)=><RegionSurface key={im.url} source={im.url} size={preview.draft.resolution} regions={preview.draft.regions} selected={null} drawing={false} heatmap={null} side={side} onSelect={()=>{}} onDraw={()=>{}}/>)}</div><button disabled={busy} onClick={saveFile}>검수 파일 내려받기</button><p>영역 {preview.draft.regions.length}개 · 파일을 편집기에서 열어 직접 플레이해 볼 수 있어요.</p></>}
