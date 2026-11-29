@@ -71,3 +71,8 @@
 - M6: optional interactive three-step player tutorial with synthetic public sample art, real zoom/hint controls, accessible close/replay and no progression/reward mutation.
 - Existing 30 approved stages, broader accessibility/localization, performance/security review and final release approval remain pending. This does not complete M6 or authorize production.
 
+
+## Play lifecycle increment — 2026-11-29
+
+- M3/M6: automatic background/page-lifecycle pause, explicit resume and active-time hint preservation implemented and browser-tested.
+- Physical device lock/unlock, broader accessibility review, approved-content expansion and release approval remain pending. No milestone is marked complete.
