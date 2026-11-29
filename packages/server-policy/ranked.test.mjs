@@ -1,12 +1,12 @@
 import {test,before,beforeEach,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {answers} from '../game-engine/index.mjs';
 import {evaluate} from '../game-engine/rewards.mjs';
 let db;const VERSION='a'.repeat(64),TOKEN='b'.repeat(64),OTHER='c'.repeat(64);
-before(async()=>{db=new PGlite();await db.exec('create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;');await db.exec(await readFile(new URL('../../supabase/migrations/20261129092013_pd3_ranked_staging.sql',import.meta.url),'utf8'))});
+before(async()=>{db=new PGlite();await db.exec('create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;');for(const name of (await readdir(new URL('../../supabase/migrations/',import.meta.url))).filter(n=>n.includes('_pd3_rank')).sort())await db.exec(await readFile(new URL('../../supabase/migrations/'+name,import.meta.url),'utf8'))});
 beforeEach(async()=>{await db.exec('reset role;truncate public.pd3_rank_profiles,public.pd3_rank_days,public.pd3_rank_versions,public.pd3_rank_budget restart identity cascade;');await db.query("insert into public.pd3_rank_versions(version,title,images,answers,time_limit,approved,provenance) values($1,'Synthetic competition',$2::jsonb,$3::jsonb,120,true,'synthetic-independent-fixture')",[VERSION,JSON.stringify(['/samples/original.svg','/samples/modified.svg']),JSON.stringify(answers)]);await db.exec(`insert into public.pd3_rank_days(day,version,active) values((now() at time zone 'Asia/Seoul')::date,'${VERSION}',true);set role service_role;`);await call('token',TOKEN);await call('token',OTHER)});
 after(async()=>{await db?.close()});
 async function call(op,token=TOKEN,data={}){return (await db.query('select public.pd3_rank_call($1,$2,$3::jsonb) as result',[op,token,JSON.stringify(data)])).rows[0].result}
