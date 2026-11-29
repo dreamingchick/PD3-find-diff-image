@@ -11,15 +11,15 @@ async function seed(page:Page,value:unknown){await page.evaluate(async v=>{const
 test('first clear rewards persist; free then stock hints and replay never repay',async({page})=>{
  await page.goto('/');await start(page);await complete(page);await expect(page.getByText('첫 완성 보상 · +100코인 · +60 EXP')).toBeVisible();await page.getByRole('button',{name:'메인으로',exact:true}).click();
  await expect(page.getByLabel('보유 코인 100',{exact:true})).toBeVisible();
- for(const coins of [75,50]){await page.getByRole('button',{name:'힌트 교환 · 25코인',exact:true}).click();await expect(page.getByLabel(`보유 코인 ${coins}`,{exact:true})).toBeVisible()}
+ for(const coins of [50,0]){await page.getByRole('button',{name:'힌트 교환 · 50코인',exact:true}).click();await expect(page.getByLabel(`보유 코인 ${coins}`,{exact:true})).toBeVisible()}
  await expect(page.getByLabel('보유 힌트 2',{exact:true})).toBeVisible();await start(page);
  await page.getByRole('button',{name:'힌트 1',exact:true}).click();const stock=page.getByRole('button',{name:'힌트 2',exact:true});await expect(stock).toBeEnabled();await stock.click();
  await expect.poll(async()=>{const p=await read(page);return {hints:p.wallet.hints,used:p.sessions['sample-001'].hints}}).toEqual({hints:1,used:2});
- await page.reload();await expect(page.getByLabel('보유 코인 50',{exact:true})).toBeVisible();await expect(page.getByLabel('보유 힌트 1',{exact:true})).toBeVisible();
+ await page.reload();await expect(page.getByLabel('보유 코인 0',{exact:true})).toBeVisible();await expect(page.getByLabel('보유 힌트 1',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:/^스테이지 1 ·/}).click();await expect(page.getByRole('button',{name:'힌트 1',exact:true})).toHaveAttribute('title','보유 힌트 사용');await complete(page);
  await expect(page.getByText('이 그림의 최초 보상은 이미 받았어요.')).toBeVisible();await page.getByRole('button',{name:'메인으로',exact:true}).click();
  await page.getByRole('button',{name:'도전',exact:true}).click();await start(page);await complete(page);await page.getByRole('button',{name:'메인으로',exact:true}).click();
- const p=await read(page);expect(p.wallet).toEqual({coins:50,xp:60,hints:1,claimed:['sample-001']});expect(p.records['sample-001:normal'].recent.hints).toBe(2);expect(p.records['sample-001:normal'].recent.stars).toBe(1);
+ const p=await read(page);expect(p.wallet).toEqual({coins:0,xp:60,hints:1,claimed:['sample-001']});expect(p.records['sample-001:normal'].recent.hints).toBe(2);expect(p.records['sample-001:normal'].recent.stars).toBe(1);
  await page.getByRole('button',{name:'설정',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'백업 다운로드'}).click();const stream=(await (await pending).createReadStream())!,chunks:Buffer[]=[];for await(const c of stream)chunks.push(Buffer.from(c));const bytes=Buffer.concat(chunks),file=JSON.parse(bytes.toString());expect(file.version).toBe(2);expect(file.progress.wallet).toEqual(p.wallet);
  await page.getByLabel('백업 복원').setInputFiles({name:'wallet.json',mimeType:'application/json',buffer:bytes});await expect(page.getByText('진행을 복원했습니다.',{exact:true})).toBeVisible();await page.reload();expect((await read(page)).wallet).toEqual(p.wallet);
 });
@@ -27,6 +27,7 @@ test('first clear rewards persist; free then stock hints and replay never repay'
 test('legacy records and old backups migrate once; valid backup repairs corrupt state',async({page})=>{
  await page.goto('/');await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeEnabled();await seed(page,legacy);await page.reload();await expect(page.getByLabel('보유 코인 100',{exact:true})).toBeVisible();
  const p=await read(page);expect(p.version).toBe(2);expect(p.wallet.claimed).toEqual(['sample-001']);expect(p.wallet.xp).toBe(60);
+ const oldWallet={...p,wallet:{...p.wallet,coins:75,hints:3}};await seed(page,oldWallet);await page.reload();await expect(page.getByLabel('보유 코인 75',{exact:true})).toBeVisible();await expect(page.getByLabel('보유 힌트 3',{exact:true})).toBeVisible();expect((await read(page)).wallet).toEqual(oldWallet.wallet);await seed(page,p);
  await page.reload();await expect(page.getByLabel('보유 코인 100',{exact:true})).toBeVisible();await page.getByRole('button',{name:'설정',exact:true}).click();
  const file={format:'pd3-progress',version:1,progress:legacy};await page.getByLabel('백업 복원').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});await expect(page.getByText('진행을 복원했습니다.',{exact:true})).toBeVisible();expect((await read(page)).wallet.coins).toBe(100);
  await seed(page,{version:2,records:{},sessions:{},wallet:{coins:-1}});
@@ -37,10 +38,10 @@ test('two tabs cannot duplicate first-clear rewards or overspend coins and hints
  await page.goto('/');await start(page);const other=await context.newPage();await other.goto('/');await start(other);
  await Promise.all([complete(page),complete(other)]);expect((await read(page)).wallet).toEqual({coins:100,xp:60,hints:0,claimed:['sample-001']});
  await Promise.all([page.getByRole('button',{name:'메인으로',exact:true}).click(),other.getByRole('button',{name:'메인으로',exact:true}).click()]);
- for(const coins of [75,50,25]){await page.getByRole('button',{name:'힌트 교환 · 25코인',exact:true}).click();await expect(page.getByLabel(`보유 코인 ${coins}`,{exact:true})).toBeVisible()}
- await expect(other.getByLabel('보유 코인 25',{exact:true})).toBeVisible();const b1=(await page.getByRole('button',{name:'힌트 교환 · 25코인'}).boundingBox())!,b2=(await other.getByRole('button',{name:'힌트 교환 · 25코인'}).boundingBox())!;
+ for(const coins of [50]){await page.getByRole('button',{name:'힌트 교환 · 50코인',exact:true}).click();await expect(page.getByLabel(`보유 코인 ${coins}`,{exact:true})).toBeVisible()}
+ await expect(other.getByLabel('보유 코인 50',{exact:true})).toBeVisible();const b1=(await page.getByRole('button',{name:'힌트 교환 · 50코인'}).boundingBox())!,b2=(await other.getByRole('button',{name:'힌트 교환 · 50코인'}).boundingBox())!;
  await Promise.all([page.mouse.click(b1.x+b1.width/2,b1.y+b1.height/2),other.mouse.click(b2.x+b2.width/2,b2.y+b2.height/2)]);
- await expect.poll(async()=>{const p=await read(page);return {coins:p.wallet.coins,hints:p.wallet.hints}}).toEqual({coins:0,hints:4});
+ await expect.poll(async()=>{const p=await read(page);return {coins:p.wallet.coins,hints:p.wallet.hints}}).toEqual({coins:0,hints:2});
  const p=await read(page);await seed(page,{...p,revision:p.revision+1,wallet:{...p.wallet,hints:1}});await Promise.all([page.reload(),other.reload()]);
  for(const tab of [page,other]){await tab.getByRole('button',{name:'도전',exact:true}).click();await start(tab);await tab.getByRole('button',{name:'힌트 1',exact:true}).click()}
  for(const tab of [page,other])await expect(tab.getByRole('button',{name:'힌트 1',exact:true})).toBeEnabled();
