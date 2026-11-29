@@ -21,3 +21,7 @@ API: POST `{op,data}` to `/functions/v1/pd3-ranked`, `apikey` header; owned call
 Trusted publishing: `scripts/stage-ranked.mjs` requires vault/registry/evidence/revision/output/day/project-ref, and reads its server key only from the private operator environment. It strips that key before starting the Python validator. It stages inactive by default; `--activate --deployment-proof PATH` additionally requires a READY staging receipt with matching deployed image hashes. Copy only the generated image files into the protected build's ranked/ directory; manifest.private.json stays private and the static audit rejects it. The publishable gateway never exposes this operator transport.
 
 Hosted evidence: actual API 8-check synthetic lifecycle and managed SQL probes passed. User/session/entry fixtures were erased. One unapproved inactive synthetic stage/day audit record remains after connector destructive confirmation expired; no active day is exposed.
+
+## User-facing notice acceptance — 2026-11-30
+
+The user accepted the anonymous-play/public-ranking, browser identity-loss, own deletion and 90-day cleanup notice. The UI uses plain language and preserves the warning that practice backups omit ranked identity. It explicitly covers displayed completion times. The retention text describes periodic deletion of records older than 90 days and identities inactive for 90 days, rather than promising an exact maximum lifetime for active profiles. No storage, consent, retention schedule or backend authorization behavior changes.
