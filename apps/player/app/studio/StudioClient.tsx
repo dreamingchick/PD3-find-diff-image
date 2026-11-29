@@ -36,7 +36,8 @@ export default function StudioClient(){
   if(locked)return;const from=back?undoStack:redoStack,to=back?redoStack:undoStack,next=from.current.pop();if(!next)return;
   const focusNext=from.current.length===0&&document.activeElement===(back?undoButton:redoButton).current;
   to.current=[...to.current.slice(-49),structuredClone(draft)];historyCounts();
-  if(focusNext)requestAnimationFrame(()=>(back?redoButton:undoButton).current?.focus());applyEdit(next);setDrawing(false);
+  if(focusNext){const previous=(back?undoButton:redoButton).current;requestAnimationFrame(()=>{if(document.activeElement===document.body||document.activeElement===previous)(back?redoButton:undoButton).current?.focus()})}
+  applyEdit(next);setDrawing(false);
   setSelected(id=>next.regions.some(r=>r.id===id)?id:null);setMessage(back?'편집을 실행 취소했어요. 검사와 플레이 테스트를 다시 진행해 주세요.':'편집을 다시 실행했어요. 검사와 플레이 테스트를 다시 진행해 주세요.');
  }
  function editShortcut(e:React.KeyboardEvent<HTMLElement>){

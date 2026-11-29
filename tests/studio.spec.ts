@@ -60,6 +60,10 @@ test('coordinate creation is keyboard reachable and undo/redo does not consume t
  await page.keyboard.press('Control+Shift+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
  await page.getByLabel('제목',{exact:true}).focus();await page.keyboard.press('Control+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
  await undo.click();await expect(page.locator('.studio-region-list>button')).toHaveCount(5);await expect(redo).toBeEnabled();
+ await page.evaluate(()=>{document.querySelector<HTMLButtonElement>('.studio-history button:nth-child(2)')!.click();document.querySelector<HTMLInputElement>('input[aria-label="제목"]')!.focus()});
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ await expect(page.getByLabel('제목',{exact:true})).toBeFocused();await page.keyboard.press('Control+z');await expect(page.locator('.studio-region-list>button')).toHaveCount(6);
+ await undo.click();await expect(page.locator('.studio-region-list>button')).toHaveCount(5);
  await page.getByLabel('제목',{exact:true}).fill('새 편집');await expect(redo).toBeDisabled();
 });
 
