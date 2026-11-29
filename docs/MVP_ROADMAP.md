@@ -87,3 +87,8 @@
 
 - M3/M6: player reading-size preference, relative typography, root-font-aware reflow and scroll gutters implemented. Settings persistence does not change game/economy data.
 - App/root-font simulation checks are covered; physical OS/browser text-preference combinations, screen-reader speech, text-spacing and whole-site accessibility review remain pending. No milestone or public release marked complete.
+
+## Text spacing and compact viewport increment — 2026-11-29
+
+- M3/M6: standard text-spacing override and short/narrow viewport reflow checks implemented, including 320x256 CSS-pixel viewport equivalence and default-layout recovery.
+- Scope is selected player flows and universal spacing overrides. Actual toolbar/OS zoom, other override selectors, screen-reader speech, full authoring accessibility and release approval remain pending.
