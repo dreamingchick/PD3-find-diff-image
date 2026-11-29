@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] M0 문서/모노레포/CI 기반
-- [ ] M1 검증용 1쌍 플레이 프로토타입, 이후 난이도별 3쌍
-- [ ] M2 핵심 게임, 타이머, 힌트, 줌, 점수/별, 단위 테스트
+- [x] M0 문서/모노레포/CI 기반
+- [x] M1 검증용 1쌍 플레이 프로토타입, 이후 난이도별 3쌍
+- [x] M2 핵심 게임, 타이머, 힌트, 줌, 점수/별, 단위 테스트
 - [ ] M3 챕터/해금/로컬 저장/백업/접근성
 - [ ] M4 Studio 기본 등록/편집/테스트/배포
 - [ ] M5 서버 판정/일일 랭킹/익명 토큰/시즌 집계
@@ -92,3 +92,7 @@
 
 - M3/M6: standard text-spacing override and short/narrow viewport reflow checks implemented, including 320x256 CSS-pixel viewport equivalence and default-layout recovery.
 - Scope is selected player flows and universal spacing overrides. Actual toolbar/OS zoom, other override selectors, screen-reader speech, full authoring accessibility and release approval remain pending.
+
+## Consolidated release-candidate increment
+
+M0–M2 implementation is verified; M3–M6 retain explicit human/content/release boundaries. Server-ranked staging, one-time practice continue, private rights/content gates, small lobby derivatives and static security preparation are implemented. See RELEASE_STATUS.md for the current scope; historical entries above describe earlier states and must not be read as the latest implementation status. All human-only checks are consolidated in FINAL_USER_CHECKLIST.md. Approval of 30 release stages, competition art and public launch is still absent. M7 long-term expansions are not silently included in or declared complete for v1.0.
