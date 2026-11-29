@@ -82,3 +82,8 @@
 - User accepted physical-device QA for the preceding background-pause change.
 - M3/M6: keyboard focus continuity, repeated-result announcements, image/storage error alerts, selected contrast/touch-target and reduced-motion improvements implemented.
 - Manual screen-reader/text-scaling checks, full authoring accessibility, approved-content expansion and release approval remain pending. See ACCESSIBILITY.md; no milestone marked complete.
+
+## Reading size increment — 2026-11-29
+
+- M3/M6: player reading-size preference, relative typography, root-font-aware reflow and scroll gutters implemented. Settings persistence does not change game/economy data.
+- App/root-font simulation checks are covered; physical OS/browser text-preference combinations, screen-reader speech, text-spacing and whole-site accessibility review remain pending. No milestone or public release marked complete.
