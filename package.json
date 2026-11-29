@@ -11,7 +11,7 @@
     "build": "npm run build -w @pd3/player",
     "test": "node --test packages/game-engine/*.test.mjs packages/studio-core/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:server": "node --test packages/server-policy/*.test.mjs",
+    "test:server": "node --test packages/server-policy/*.test.mjs packages/ranked-server/*.test.mjs",
     "test:worker": "node --test scripts/validate-inbox.test.mjs scripts/export-approved-review.test.mjs"
   },
   "devDependencies": {

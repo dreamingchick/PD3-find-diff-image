@@ -113,3 +113,13 @@ html[data-large-text=true] .tutorial-pictures canvas{max-width:none}
 html[data-large-text=true] .tutorial-dialog>footer{display:block;margin-top:18px}
 html[data-large-text=true] .tutorial-dialog>footer button{width:100%}
 @media(orientation:portrait){html[data-large-text=true] .pair{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}}
+
+/* Ranked play is isolated from editable local progress and uses a native full-screen modal. */
+.ranked-stage-dialog{position:fixed;inset:0;margin:0;border:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;background:#0d1512;color:#f6f7ed}.ranked-stage-dialog::backdrop{background:#0d1512}
+.ranked-intro,.ranked-identity{margin:24px 0;padding:22px;background:#edf2e5;border:1px solid #d7e2cc;border-radius:18px;display:grid;gap:14px}
+.ranked-intro h2,.ranked-identity h2{font-size:1.125rem}.ranked-intro p,.ranked-identity p{font-size:.8125rem;line-height:1.7;color:#52645b}.ranked-identity label{display:grid;gap:8px;font-size:.875rem}.ranked-identity input:not([type=checkbox]){width:100%;max-width:380px;padding:10px;border:1px solid #9eb598;border-radius:10px;font:inherit}.ranked-identity .ranked-consent{display:flex;align-items:center;gap:10px}.ranked-consent input{flex-shrink:0;width:22px}.ranked-identity button,.ranked-intro button{justify-self:start;max-width:100%;overflow-wrap:anywhere}.ranking-list{padding:0;list-style:none;display:grid;gap:12px;margin:24px 0}.ranking-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:18px;border-radius:12px;background:#fff}.ranking-list strong{font-size:.875rem;overflow-wrap:anywhere}.ranking-list small{font-weight:400}.ranking-list span{font-size:.8125rem;color:#52645b}.ranked-label{font-size:.625rem;padding-right:10px}.ranked-game .play-footer>button{display:block;margin:8px auto;min-height:44px}
+@media(max-width:400px){.lobby-nav{gap:0;padding-inline:4px}.lobby-nav button{min-width:0}.lobby-nav button>span{font-size:1.25rem}}
+
+.ranked-game .ranked-retry{pointer-events:auto}
+@media(orientation:landscape) and (max-height:600px){.ranked-game .ranked-retry{position:absolute;right:4px;top:60px;width:44px;padding:4px;font-size:.625rem;z-index:4}}
+html[data-large-text=true] .ranked-game .ranked-retry{position:static;width:auto}

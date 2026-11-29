@@ -8,6 +8,7 @@ import DiscoveryCollection from "./DiscoveryCollection";
 import DailyGoals from "./DailyGoals";
 import TutorialEntry from "./TutorialEntry";
 import ReadingSettings from "./ReadingSettings";
+import RankedPanel from "./RankedPanel";
 import type {Progress} from "./storage";
 
 type Props={reading:{size:100|150|200;change:(value:100|150|200)=>void;saved:boolean};progress:Progress;hydrated:boolean;storageError:boolean;mode:string;onMode:(mode:string)=>void;onStart:(id:string,mode:string)=>void;onRestore:(p:Progress)=>Promise<void>;onProgress:(p:Progress)=>void};
@@ -40,9 +41,10 @@ export default function StageLobby({reading,progress,hydrated,storageError,mode,
   </>}
   {tab==="records"&&<section className="lobby-panel"><span className="eyebrow">YOUR DISCOVERIES</span><h1>나의 발견 기록</h1><p>그림 {won} / {stages.length}개 완성 · 누적 별 {stars}개</p><div className="record-list">{stages.map(s=><article key={s.id}><img src={s.images[0]} alt=""/><div><h2>{s.title}</h2>{["normal","challenge"].map(m=>{const r=progress.records[s.id+":"+m];return <p key={m}>{m==="normal"?"일반":"도전"} · {r?`${r.best.score.toLocaleString()}점 · ${r.maxStars}성`:"아직 기록이 없어요"}</p>})}</div></article>)}</div></section>}
   {tab==="settings"&&<section className="lobby-panel"><span className="eyebrow">YOUR SPACE</span><h1>설정과 진행 보관</h1><p>그림을 터치해 정답을 찾으세요. 두 손가락 또는 휠로 바로 확대하고, 확대한 그림을 끌어 이동할 수 있어요.</p><a className="studio-entry" href="/studio">콘텐츠 스튜디오 열기 <span aria-hidden="true">↗</span></a><ReadingSettings size={reading.size} onChange={reading.change} saved={reading.saved}/><TutorialEntry hydrated={hydrated} compact/><BackupControls progress={progress} onRestore={onRestore} disabled={!hydrated}/></section>}
+  {tab==='ranked'&&<RankedPanel/>}
   {tab==='badges'&&<DiscoveryCollection progress={progress} hydrated={hydrated}/>}
   {!hydrated&&<p role="status">진행을 불러오는 중이에요.</p>}{storageError&&<p role="alert">브라우저 저장을 사용할 수 없습니다. 기록이 보존되지 않을 수 있습니다.</p>}
   </div>
-  <nav className="lobby-nav" aria-label="메인 메뉴">{[["main","▦","메인"],["records","☆","내 기록"],["badges","✦","배지"],["settings","⚙","설정"]].map(([value,icon,label])=><button key={value} aria-current={tab===value?"page":undefined} onClick={()=>{changeTab(value)}}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
+  <nav className="lobby-nav" aria-label="메인 메뉴">{[["main","▦","메인"],["records","☆","내 기록"],["badges","✦","배지"],["ranked","♜","공식 도전"],["settings","⚙","설정"]].map(([value,icon,label])=><button key={value} aria-current={tab===value?"page":undefined} onClick={()=>{changeTab(value)}}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
  </main>;
 }
