@@ -14,6 +14,7 @@ test('first-clear grants are immutable and stage-idempotent across retries/modes
  assert.throws(()=>awardFirstClear(two.wallet,'__proto__'));
 });
 test('hint exchange and stock spend cannot create negative balances',()=>{
+ assert.equal(BALANCE.hintCost,50);const short={...initialWallet(),coins:49};assert.deepEqual(exchangeHint(short),{wallet:short,ok:false});assert.deepEqual(exchangeHint({...short,coins:50}).wallet,{...short,coins:0,hints:1});
  let wallet=awardFirstClear(initialWallet(),'stage-a').wallet;
  const count=Math.floor(wallet.coins/BALANCE.hintCost);
  for(let i=0;i<count;i++){const next=exchangeHint(wallet);assert.equal(next.ok,true);wallet=next.wallet}
