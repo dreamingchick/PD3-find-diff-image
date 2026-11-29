@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,useCallback} from "react";
 import PuzzleCanvas from "./PuzzleCanvas";
 import StageLobby from "./StageLobby";
-import useReadingSize from "./useReadingSize";
+import useAdaptiveLayout from "./useAdaptiveLayout";
 import {unlocked,resumeSession} from "../../../packages/game-engine/progress.mjs";
 import {judge,clampView} from "../../../packages/game-engine/index.mjs";
 import {evaluate} from "../../../packages/game-engine/rewards.mjs";
@@ -13,7 +13,7 @@ import {BALANCE} from "../../../packages/game-engine/economy.mjs";
 import type {Grant} from "../../../packages/game-engine/economy.mjs";
 
 export default function Page(){
- const reading=useReadingSize();
+ useAdaptiveLayout();
  const [progress,setProgress]=useState<Progress>(empty),[hydrated,setHydrated]=useState(false),[storageError,setStorageError]=useState(false);
  const [screen,setScreen]=useState<"home"|"play">("home"),[stageId,setStageId]=useState(stages[0].id),[mode,setMode]=useState("normal"),[attempt,setAttempt]=useState(0);
  const stage=stages.find(s=>s.id===stageId)??stages[0],answers=stage.answers,key=stage.id+":"+mode;
@@ -104,7 +104,7 @@ export default function Page(){
   }catch{if(currentAttempt.current===token)setMessage("힌트를 저장하지 못했어요. 다시 시도해 주세요.")}finally{pendingHint.current=false;setHintBusy(false)}
  }
 
- if(screen==="home")return <StageLobby reading={reading} progress={progress} hydrated={hydrated} storageError={storageError} mode={mode} onMode={setMode} onStart={start} onProgress={acceptProgress} onRestore={async p=>{const saved=await replaceProgress(p);setProgress(saved);reset(stages[0].id,"normal",true,saved);setStorageError(false)}}/>;
+ if(screen==="home")return <StageLobby progress={progress} hydrated={hydrated} storageError={storageError} mode={mode} onMode={setMode} onStart={start} onProgress={acceptProgress} onRestore={async p=>{const saved=await replaceProgress(p);setProgress(saved);reset(stages[0].id,"normal",true,saved);setStorageError(false)}}/>;
  const next=stages[stages.findIndex(s=>s.id===stage.id)+1];
  return <main className="play-screen" data-stage-version={stage.version??""}>
   <header className="play-header"><button className="icon-button" aria-label="메인으로 돌아가기" disabled={continueBusy} onClick={()=>home()}>‹</button><div><h1 tabIndex={-1}>{stage.title.replace(" (검수용)","")}</h1><p>{mode==="normal"?"일반":"도전"} · {mode==="challenge"?remaining:elapsed}초 · {result.score.toLocaleString()}점</p></div><button className="icon-button" disabled={continueBusy} aria-label="플레이 메뉴" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="play-menu" onClick={()=>setMenuOpen(true)}>☰</button></header>
