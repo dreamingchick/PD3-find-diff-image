@@ -1,9 +1,8 @@
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 async function start(page:Page,challenge=false){
- await page.goto('/');if(challenge)await page.getByRole('button',{name:'도전',exact:true}).click();
+ await page.clock.install();await page.goto('/');if(challenge)await page.getByRole('button',{name:'도전',exact:true}).click();
  await page.getByRole('button',{name:/^스테이지 1 ·/}).click();await expect(page.getByRole('button',{name:'힌트 1',exact:true})).toBeEnabled();
- await page.clock.install();
 }
 async function visibility(page:Page,state:'hidden'|'visible'){
  await page.evaluate(state=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>state});document.dispatchEvent(new Event('visibilitychange'))},state);
