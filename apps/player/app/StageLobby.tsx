@@ -5,6 +5,7 @@ import {stages} from "./stages";
 import BackupControls from "./BackupControls";
 import GrowthPanel from "./GrowthPanel";
 import DiscoveryCollection from "./DiscoveryCollection";
+import DailyGoals from "./DailyGoals";
 import type {Progress} from "./storage";
 
 type Props={progress:Progress;hydrated:boolean;storageError:boolean;mode:string;onMode:(mode:string)=>void;onStart:(id:string,mode:string)=>void;onRestore:(p:Progress)=>Promise<void>;onProgress:(p:Progress)=>void};
@@ -19,6 +20,7 @@ export default function StageLobby({progress,hydrated,storageError,mode,onMode,o
   <GrowthPanel progress={progress} onChange={onProgress} disabled={!hydrated}/>
   {tab==="main"&&<>
    <section className="lobby-hero" aria-label="그림 속 작은 발견"><img src={stages[0].images[0]} alt=""/><div><span className="eyebrow">A LITTLE MOMENT OF DISCOVERY</span><h1>천천히 보고,<br/>작은 차이를 발견해요.</h1><p>나만의 속도로 즐기는 틀린그림찾기</p><button disabled={!hydrated} onClick={()=>onStart(next.id,mode)}>{resume&&mode==="normal"?"이어서 찾기":"그림 찾기 시작"} <span aria-hidden="true">↗</span></button></div></section>
+   <DailyGoals progress={progress} hydrated={hydrated} onChange={onProgress}/>
    <section className="stage-section" aria-label="스테이지 목록">
     <div className="section-heading"><div><span className="eyebrow">YOUR NEXT DISCOVERY</span><h2>어떤 그림을 만나볼까요?</h2></div><span>{stages.length}개의 그림</span></div>
     <div className="lobby-options"><div className="segmented" aria-label="플레이 모드"><button aria-pressed={mode==="normal"} onClick={()=>onMode("normal")}>일반</button><button aria-pressed={mode==="challenge"} onClick={()=>onMode("challenge")}>도전</button></div><p>{mode==="normal"?"시간에 쫓기지 않고, 편안하게":"시간 안에 찾기 · 오답은 5초 차감"}</p></div>

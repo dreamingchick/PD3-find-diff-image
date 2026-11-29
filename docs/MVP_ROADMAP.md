@@ -58,3 +58,10 @@
 - No additional rewards or persistence schema; current backup restoration determines the collection. Missions, collectible item inventory, repeat reward caps and server rankings remain pending.
 - Does not complete M7 or authorize production publication.
 
+
+## Daily practice goals increment — 2026-11-29
+
+- M7: three daily goals with explicit capped-per-goal local rewards, Korean midnight rollover and cross-tab atomic claim handling implemented.
+- IndexedDB schema 3 retains records/wallet/backup compatibility. Daily claims are intentionally device-local and are not restored from progress backups.
+- Repeat-grant economy beyond these goals, server-ranked trust, collectible item inventory, full content expansion and release review remain pending.
+

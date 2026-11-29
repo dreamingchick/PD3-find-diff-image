@@ -1,0 +1,11 @@
+import type {Wallet} from './economy.mjs';
+export type DailyState={date:string;completed:string[];perfect:string[];challenge:string[];claimed:string[]};
+export type DailyGoal={id:string;title:string;description:string;field:'completed'|'perfect'|'challenge';coins:number;hints:number;reward:string};
+export type DailyView={daily:DailyState;clockBackwards:boolean;goals:(DailyGoal&{ready:boolean;claimed:boolean})[]};
+export const DAILY_GOALS:readonly Readonly<DailyGoal>[];
+export function dailyDate(now?:Date):string;
+export function validateDaily(value:unknown):DailyState|undefined;
+export function currentDaily(value:DailyState|undefined,date:string):DailyState;
+export function dailyClear(value:DailyState|undefined,date:string,id:string,mode:string,stars:number):DailyState;
+export function dailyView(value:DailyState|undefined,date:string):DailyView;
+export function claimDaily(value:DailyState|undefined,date:string,wallet:Wallet,id:string):{daily:DailyState;wallet:Wallet;ok:boolean};
