@@ -123,3 +123,5 @@ html[data-large-text=true] .tutorial-dialog>footer button{width:100%}
 .ranked-game .ranked-retry{pointer-events:auto}
 @media(orientation:landscape) and (max-height:600px){.ranked-game .ranked-retry{position:absolute;right:4px;top:60px;width:44px;padding:4px;font-size:.625rem;z-index:4}}
 html[data-large-text=true] .ranked-game .ranked-retry{position:static;width:auto}
+
+.result-actions{flex-wrap:wrap}

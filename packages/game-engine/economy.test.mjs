@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BALANCE,initialWallet,awardFirstClear,exchangeHint,spendStockHint,levelProgress} from './economy.mjs';
+import {BALANCE,initialWallet,awardFirstClear,exchangeHint,spendStockHint,levelProgress,continuePractice} from './economy.mjs';
 import {emptyProgress,validateProgress,backup,restore} from './progress.mjs';
 const entry={score:3000,stars:3,elapsed:30,wrong:0,hints:0};
 const record={first:entry,best:entry,recent:entry,maxStars:3};
@@ -43,3 +43,5 @@ test('v2 rejects inconsistent claims and corrupted resource/session values',()=>
 test('overflow aborts wallet arithmetic without changing the original',()=>{
  const wallet={...initialWallet(),coins:Number.MAX_SAFE_INTEGER};assert.throws(()=>awardFirstClear(wallet,'a'));assert.equal(wallet.coins,Number.MAX_SAFE_INTEGER);assert.deepEqual(wallet.claimed,[]);
 });
+
+test('practice continue spends a fixed cost once and never changes XP hints or first-clear claims',()=>{const wallet={coins:100,xp:60,hints:2,claimed:['a']};const result=continuePractice(wallet);assert.equal(result.ok,true);assert.deepEqual(result.wallet,{...wallet,coins:50});assert.equal(continuePractice(result.wallet,true).ok,false);assert.equal(continuePractice({...wallet,coins:49}).ok,false);assert.equal(wallet.coins,100)});
