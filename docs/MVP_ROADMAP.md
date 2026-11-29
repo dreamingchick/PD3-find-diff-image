@@ -76,3 +76,9 @@
 
 - M3/M6: automatic background/page-lifecycle pause, explicit resume and active-time hint preservation implemented and browser-tested.
 - Physical device lock/unlock, broader accessibility review, approved-content expansion and release approval remain pending. No milestone is marked complete.
+
+## Player accessibility increment — 2026-11-29
+
+- User accepted physical-device QA for the preceding background-pause change.
+- M3/M6: keyboard focus continuity, repeated-result announcements, image/storage error alerts, selected contrast/touch-target and reduced-motion improvements implemented.
+- Manual screen-reader/text-scaling checks, full authoring accessibility, approved-content expansion and release approval remain pending. See ACCESSIBILITY.md; no milestone marked complete.
