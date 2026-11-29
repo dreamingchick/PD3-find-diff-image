@@ -60,9 +60,6 @@
 @media(prefers-reduced-motion:reduce){.stage-art>img{transition:none}.stage-card:not(:disabled):hover .stage-art>img{transform:none}}
 
 /* Reading size follows the browser's default font and an optional device setting. */
-.reading-settings{margin:24px 0;padding:20px;border:1px solid #d7e2cf;border-radius:16px;background:#f1f5e9}
-.reading-settings h2{font-size:1.125rem;margin-bottom:10px}.reading-settings p{font-size:.8125rem;color:#52645b;margin:10px 0;overflow-wrap:anywhere}
-.reading-settings [role=group]{display:flex;flex-wrap:wrap;gap:10px}.reading-settings button{font-size:.875rem;min-height:44px}
 html[data-large-text=true] .lobby{padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
 html[data-large-text=true] .lobby-header{height:auto;min-height:72px;flex-wrap:wrap;padding:16px 0}
 html[data-large-text=true] .brand{min-width:0;overflow-wrap:anywhere}

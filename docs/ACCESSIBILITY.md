@@ -34,3 +34,7 @@ Sources: [W3C text spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spa
 ## Studio editing recovery
 
 Coordinate-based region creation offers a keyboard alternative to dragging, with focus placed on X and existing numeric width/height controls. Undo/redo buttons have 44px minimum height, explicit shortcuts and disabled boundary states. Native text-field undo is preserved; modal controls are excluded. Twelve new real browser cases across four viewports verify coordinate focus, text-field shortcut isolation, geometry/image equality after undo, invalidated QA, autosave/reload and workspace/image reset. Physical screen-reader acceptance remains on the final user checklist.
+
+## App font-size control removed
+
+The user reported clipped stage art at the app's enlarged size and requested removal. Settings no longer offers 100/150/200% controls; the app never writes root font size or listens for size storage events. The obsolete pd3-reading-size-v1 value is removed when possible and always ignored, including when storage cleanup is denied. Browser/user font enlargement, text spacing and compact-viewport layout observation remain, independent of any app setting. Current tests replace obsolete preference checks with migration, unaffected progress, blocked cleanup, canvas containment and externally enlarged play. Earlier sections are historical implementation notes.
