@@ -14,3 +14,11 @@ Remaining verification: VoiceOver/TalkBack/desktop screen-reader speech behavior
 The user confirmed the prior background pause increment on a physical phone (lock/unlock) before this increment. That device acceptance is retained; it does not verify screen-reader behavior.
 
 The play menu trigger identifies its dialog and expanded state. Private answer-input checks wait for the committed closed state after Escape before interacting with the canvas.
+
+## Reading size increment
+
+Settings offers device-local 100%, 150% and 200% reading sizes. The percentage multiplies the browser's default root font size; the default leaves the root font-size unset. Player and shared stylesheet font sizes now use rem with unchanged default pixel equivalents. The setting is separate from progress backups, coins, hints, badges and daily claims. Other tabs synchronize it through storage events. Malformed values fall back to 100%; denied reads/writes do not prevent current-page use and show an unsaved-setting message.
+
+A single hidden one-rem meter and ResizeObserver detect a computed root font of at least 20 CSS pixels. At that size, game controls return to ordinary page flow, long labels wrap, and pictures retain square proportions. Portrait pictures remain stacked; landscape pictures remain side by side. Twenty-pixel touch gutters beside the canvases allow page scrolling while canvas gestures still zoom/pan and judge answers. Default-size landscape rails remain unchanged. Lobby grids, wallet/actions, dialogs and result cards reflow; tutorial dialogs remain scrollable.
+
+Sixteen new browser cases test four viewports: saved and cross-tab sizes, exact text doubling, unchanged IndexedDB progress/daily snapshots, root-font resize detection, native gutter touch scrolling, zoomed answer input, menu/result reachability, tutorial overflow and malformed/denied storage. Synthetic small portrait and landscape result screenshots reviewed. This verifies app sizing and a simulated root-font change, not every OS/browser text preference or physical pinch-zoom combination. Actual screen-reader behavior, full text-spacing/400% zoom and whole-site accessibility review remain pending.
