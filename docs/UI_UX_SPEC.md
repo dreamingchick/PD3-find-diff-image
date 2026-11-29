@@ -9,3 +9,9 @@ Touch scroll is allowed by default. An explicit Explore switch enables synchroni
 ## Updated gesture and hint behavior
 Play no longer has an Explore switch or zoom buttons. Pinch/wheel zoom and drag work immediately; taps remain active at the current zoom. The lobby retains native vertical scrolling. Compact landscape screens use side rails for controls to maximize picture height. Keyboard +/−/0 zooms or resets the view.
 A free hint lasts three seconds: surroundings are dimmed, the target stays bright, and a white glowing circle breathes with an outward ripple. Offscreen targets are brought into view. Motion reduction keeps the spotlight static. A correct tap immediately removes the spotlight.
+
+## Optional player tutorial
+
+The lobby and Settings offer an optional three-step lesson: find the roof color difference, pinch/wheel/keyboard zoom, then use the real spotlight hint and find a second difference while zoomed. It uses two public synthetic SVG pictures, separate from real stages. Wrong clicks have no penalty. Closing/Escape/skip returns focus to the entry; reopening resets the practice. Only completing all steps and choosing the final button saves a device-local completion preference. The lesson never writes game progress, badges, daily goals or rewards. It never opens automatically or blocks existing play.
+
+Portrait uses two side-by-side practice pictures; short landscape places instructions and pictures in separate columns so navigation and the hint control remain available. The existing gameplay canvas supplies hit transforms, shared pan/zoom, neon answer rings, spotlight animation and reduced-motion behavior. Sample load failures remain closable and cannot complete the lesson. The completion preference is UI-only and is not part of portable progress backups.
