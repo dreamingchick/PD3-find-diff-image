@@ -125,3 +125,5 @@ html[data-large-text=true] .tutorial-dialog>footer button{width:100%}
 html[data-large-text=true] .ranked-game .ranked-retry{position:static;width:auto}
 
 .result-actions{flex-wrap:wrap}
+
+.studio-history{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:14px}.studio-history button{min-height:44px;font-size:.75rem}.studio-history span{font-size:.6875rem;color:#576f50;overflow-wrap:anywhere}.studio-draw-tools>button{min-height:44px}
