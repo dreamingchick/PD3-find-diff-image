@@ -15,3 +15,10 @@ A free hint lasts three seconds: surroundings are dimmed, the target stays brigh
 The lobby and Settings offer an optional three-step lesson: find the roof color difference, pinch/wheel/keyboard zoom, then use the real spotlight hint and find a second difference while zoomed. It uses two public synthetic SVG pictures, separate from real stages. Wrong clicks have no penalty. Closing/Escape/skip returns focus to the entry; reopening resets the practice. Only completing all steps and choosing the final button saves a device-local completion preference. The lesson never writes game progress, badges, daily goals or rewards. It never opens automatically or blocks existing play.
 
 Portrait uses two side-by-side practice pictures; short landscape places instructions and pictures in separate columns so navigation and the hint control remain available. The existing gameplay canvas supplies hit transforms, shared pan/zoom, neon answer rings, spotlight animation and reduced-motion behavior. Sample load failures remain closable and cannot complete the lesson. The completion preference is UI-only and is not part of portable progress backups.
+
+## Background and pause behavior
+
+- Hiding the play document (tab/app switch or screen lock where the browser emits visibilitychange) or pagehide pauses unresolved normal/challenge play. Returning leaves the native pause menu open until the player resumes; Escape is an explicit resume action when visible.
+- Elapsed/challenge time and the remaining three-second hint spotlight budget advance only during active visible play. Manual pause also preserves the hint budget. Resuming consumes no additional stock hint and does not add another hint to the attempt.
+- Background answer/hint input is ignored. Lobby and finished-result screens do not open pause menus. Existing normal progress persistence still applies; challenge attempts do not survive a full reload. Browser/process termination cannot guarantee an event or the final storage write.
+- This is local practice timing. Server-ranked timing and physical-device lifecycle acceptance remain separate requirements.

@@ -19,7 +19,9 @@ export default function Page(){
  const currentAttempt=useRef(""),pendingHint=useRef(false);
  const acceptProgress=useCallback((p:Progress)=>setProgress(old=>p.revision>=old.revision?p:old),[]);
  const [view,setView]=useState({z:1,x:0,y:0}),[ready,setReady]=useState([false,false]),[error,setError]=useState(false),[menuOpen,setMenuOpen]=useState(false);
- const timer=useRef<ReturnType<typeof setTimeout>|null>(null),recorded=useRef(false),menuRef=useRef<HTMLDialogElement>(null);
+ const timer=useRef<ReturnType<typeof setTimeout>|null>(null),hintTime=useRef(3000),recorded=useRef(false),menuRef=useRef<HTMLDialogElement>(null);
+ const [foreground,setForeground]=useState(true),[autoPaused,setAutoPaused]=useState(false);
+ const foregroundRef=useRef(true);
  const remaining=Math.max(0,stage.limit-elapsed-wrong*5),clear=found.length===answers.length,failed=!clear&&mode==="challenge"&&remaining===0,loaded=screen==="play"&&hydrated&&ready.every(Boolean);
  const result=evaluate({answers,found,wrong,hints:hintsUsed,mode,remaining,cleared:clear});
  useEffect(()=>{let active=true;const sync=()=>{load().then(p=>{if(active)acceptProgress(p)}).catch(()=>{if(active)setStorageError(true)})};
@@ -27,7 +29,19 @@ export default function Page(){
   const off=subscribe(sync),visible=()=>{if(document.visibilityState==="visible")sync()};window.addEventListener("focus",sync);document.addEventListener("visibilitychange",visible);
   return()=>{active=false;off();window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",visible)};
  },[acceptProgress]);
- useEffect(()=>{if(!loaded||clear||failed||menuOpen)return;const t=setInterval(()=>setElapsed(v=>v+1),1000);return()=>clearInterval(t)},[loaded,clear,failed,attempt,menuOpen]);
+ useEffect(()=>{
+  const pause=()=>{foregroundRef.current=false;setForeground(false);if(screen==="play"&&!clear&&!failed){setAutoPaused(true);setMenuOpen(true)}};
+  const visible=()=>{if(document.visibilityState!=="visible")pause();else{foregroundRef.current=true;setForeground(true)}};
+  const shown=()=>{foregroundRef.current=document.visibilityState==="visible";setForeground(foregroundRef.current)};
+  visible();document.addEventListener("visibilitychange",visible);window.addEventListener("pagehide",pause);window.addEventListener("pageshow",shown);
+  return()=>{document.removeEventListener("visibilitychange",visible);window.removeEventListener("pagehide",pause);window.removeEventListener("pageshow",shown)};
+ },[screen,clear,failed]);
+ useEffect(()=>{if(!loaded||clear||failed||menuOpen||!foreground)return;const t=setInterval(()=>{if(foregroundRef.current)setElapsed(v=>v+1)},1000);return()=>clearInterval(t)},[loaded,clear,failed,attempt,menuOpen,foreground]);
+ useEffect(()=>{
+  if(hint===null||!loaded||clear||failed||menuOpen||!foreground)return;
+  const started=performance.now();timer.current=setTimeout(()=>{hintTime.current=0;setHint(null)},hintTime.current);
+  return()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;hintTime.current=Math.max(0,hintTime.current-(performance.now()-started))};
+ },[hint,loaded,clear,failed,menuOpen,foreground]);
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[]);
  useEffect(()=>{if(!hydrated||screen!=="play"||mode!=="normal"||clear||!sessionToken)return;
   saveSession(stageId,{found,wrong,used,hints:hintsUsed,elapsed,attemptId:sessionToken,contentVersion:stage.version}).then(acceptProgress).catch(()=>setStorageError(true));
@@ -45,7 +59,7 @@ export default function Page(){
   const s=resume&&m==="normal"?resumeSession(data,stages.find(s=>s.id===id)!):undefined;
   const changed=resume&&m==="normal"&&data.sessions[id]&&!s;
   const token=s?.attemptId??crypto.randomUUID();currentAttempt.current=token;setSessionToken(token);setHintsUsed(s?.hints??0);setGrant(null);setClearError(false);
-  setFound(s?.found??[]);setWrong(s?.wrong??0);setUsed(s?.used??false);setElapsed(s?.elapsed??0);setHint(null);setMessage(changed?"그림이 업데이트되어 새로 시작해요. 기존 기록과 보상은 유지됩니다.":"");setMenuOpen(false);return true;
+  setFound(s?.found??[]);setWrong(s?.wrong??0);setUsed(s?.used??false);setElapsed(s?.elapsed??0);setHint(null);setAutoPaused(false);setMessage(changed?"그림이 업데이트되어 새로 시작해요. 기존 기록과 보상은 유지됩니다.":"");setMenuOpen(false);return true;
  }
  function start(id:string,m:string,push=true){if(!hydrated||!reset(id,m,true))return;setScreen("play");if(push)window.history.pushState({pd3Stage:id,pd3Mode:m},"","#play");window.scrollTo({top:0})}
  function home(back=true){
@@ -56,16 +70,16 @@ export default function Page(){
  const navigation=useRef<(event:PopStateEvent)=>void>(()=>{});
  navigation.current=e=>{if(e.state?.pd3Stage)start(e.state.pd3Stage,e.state.pd3Mode,false);else if(screen==="play")home(false)};
  useEffect(()=>{if(window.location.hash==="#play")window.history.replaceState(null,"",window.location.pathname+window.location.search);const pop=(e:PopStateEvent)=>navigation.current(e);window.addEventListener("popstate",pop);return()=>window.removeEventListener("popstate",pop)},[]);
- function hit(x:number,y:number,side:number){if(!loaded||clear||failed||menuOpen||pendingHint.current)return;const a=judge(x,y,found,answers,side);if(a.kind==="correct"&&a.id!==undefined){setFound(p=>p.includes(a.id!)?p:[...p,a.id!]);setMessage("정답!");if(hint===a.id)setHint(null)}else if(a.kind==="duplicate")setMessage("이미 발견한 정답");else if(a.kind==="wrong"){setWrong(p=>p+1);setMessage(mode==="challenge"?"오답 · 5초 차감":"오답")}}
+ function hit(x:number,y:number,side:number){if(!loaded||clear||failed||menuOpen||!foregroundRef.current||pendingHint.current)return;const a=judge(x,y,found,answers,side);if(a.kind==="correct"&&a.id!==undefined){setFound(p=>p.includes(a.id!)?p:[...p,a.id!]);setMessage("정답!");if(hint===a.id)setHint(null)}else if(a.kind==="duplicate")setMessage("이미 발견한 정답");else if(a.kind==="wrong"){setWrong(p=>p+1);setMessage(mode==="challenge"?"오답 · 5초 차감":"오답")}}
  async function giveHint(){
-  const available=answers.filter(a=>!found.includes(a.id));if(!loaded||clear||failed||hint!==null||pendingHint.current||!available.length||used&&progress.wallet.hints===0)return;
+  const available=answers.filter(a=>!found.includes(a.id));if(!loaded||clear||failed||menuOpen||!foregroundRef.current||hint!==null||pendingHint.current||!available.length||used&&progress.wallet.hints===0)return;
   const token=currentAttempt.current;pendingHint.current=true;setHintBusy(true);
   try{
    const saved=await commitHint(stageId,mode,{found,wrong,used,hints:hintsUsed,elapsed,attemptId:token,contentVersion:stage.version},used?"stock":"free");acceptProgress(saved.progress);
    if(currentAttempt.current!==token)return;
    if(!saved.value.ok){setMessage(saved.value.reason==="stale"?"진행이 바뀌었어요. 메인에서 이어서 찾아주세요.":"보유 힌트가 없어요.");return}
    const target=available[Math.floor(Math.random()*available.length)];setView(v=>{const z=Math.max(1,Math.min(v.z,.65/(Math.max(target.r,.035)*2)));return clampView({z,x:.5-target.x*z,y:.5-target.y*z})});
-   setHint(target.id);setUsed(true);setHintsUsed(n=>n+1);timer.current=setTimeout(()=>setHint(null),3000);
+   hintTime.current=3000;setHint(target.id);setUsed(true);setHintsUsed(n=>n+1);
   }catch{if(currentAttempt.current===token)setMessage("힌트를 저장하지 못했어요. 다시 시도해 주세요.")}finally{pendingHint.current=false;setHintBusy(false)}
  }
 
@@ -82,6 +96,6 @@ export default function Page(){
    <div className="play-actions"><div className="answer-progress" role="progressbar" aria-label="찾은 정답" aria-valuemin={0} aria-valuemax={answers.length} aria-valuenow={found.length}><div className="progress-dots" aria-hidden="true">{answers.map(a=><span key={a.id} className={found.includes(a.id)?"found":""}/>)}</div><strong>{found.length}/{answers.length}</strong></div><button className="tool-button hint-button" disabled={!loaded||hintBusy||hint!==null||used&&progress.wallet.hints===0||clear||failed} title={used?"보유 힌트 사용":"이번 플레이의 무료 힌트"} onClick={giveHint}><span aria-hidden="true">☀</span>힌트 {used?progress.wallet.hints:1}</button></div>
   </footer>
   {(clear||failed)&&<section className="result-card" aria-label={clear?"클리어 결과":"도전 결과"}><span className="result-stars">{clear?"★".repeat(result.stars)+"☆".repeat(3-result.stars):"다시 도전해 볼까요?"}</span><h2>{clear?`${result.score.toLocaleString()}점`:"시간 초과"}</h2><p>{clear?`오답 ${wrong}회 · 힌트 ${hintsUsed}회`:`찾은 정답 ${found.length}/${answers.length}`}</p>{clear&&<p className="clear-reward" role="status">{clearError?"기록과 보상을 저장하지 못했어요.":grant?(grant.first?`첫 완성 보상 · +${grant.coins}코인 · +${grant.xp} EXP`:"이 그림의 최초 보상은 이미 받았어요."):"기록과 보상을 저장하고 있어요."}</p>}{clearError&&<button onClick={persistClear}>보상 저장 다시 시도</button>}<div className="result-actions"><button onClick={()=>home()}>메인으로</button>{clear&&next&&<button disabled={!unlocked(progress.records,stages,next.id)} onClick={()=>{reset(next.id,mode);window.history.replaceState({pd3Stage:next.id,pd3Mode:mode},"","#play")}}>다음 그림</button>}{failed&&<button onClick={()=>reset(stageId,mode)}>다시 시작</button>}</div></section>}
-  <dialog ref={menuRef} className="play-menu" onClose={()=>setMenuOpen(false)} aria-labelledby="play-menu-title"><h2 id="play-menu-title">잠시 쉬어 가요</h2><p>일반 진행은 메인으로 돌아가도 이어서 찾을 수 있어요.</p><p>오답 {wrong}회 · 최고 {progress.records[key]?.best.score??0}점</p><div className="menu-buttons"><button onClick={()=>setMenuOpen(false)}>계속 찾기</button><button onClick={()=>reset()}>다시 시작</button><button onClick={()=>home()}>메인으로 돌아가기</button></div><p className="keyboard-guide">키보드: 방향키로 조준 · Enter로 찾기<br/>Shift+방향키로 미세 이동<br/>핀치·휠로 확대 · 끌어서 이동<br/>키보드 + / −로 확대·축소 · 0으로 초기화</p></dialog>
+  <dialog ref={menuRef} className="play-menu" onCancel={e=>{if(!foregroundRef.current)e.preventDefault()}} onClose={()=>{if(foregroundRef.current)setMenuOpen(false)}} aria-labelledby="play-menu-title"><h2 id="play-menu-title">잠시 쉬어 가요</h2><p>{autoPaused?"화면을 벗어나 자동으로 멈췄어요. 계속 찾기를 누르면 시간과 힌트가 다시 이어집니다.":"일반 진행은 메인으로 돌아가도 이어서 찾을 수 있어요."}</p><p>오답 {wrong}회 · 최고 {progress.records[key]?.best.score??0}점</p><div className="menu-buttons"><button disabled={!foreground} onClick={()=>{setAutoPaused(false);setMenuOpen(false)}}>계속 찾기</button><button onClick={()=>reset()}>다시 시작</button><button onClick={()=>home()}>메인으로 돌아가기</button></div><p className="keyboard-guide">키보드: 방향키로 조준 · Enter로 찾기<br/>Shift+방향키로 미세 이동<br/>핀치·휠로 확대 · 끌어서 이동<br/>키보드 + / −로 확대·축소 · 0으로 초기화</p></dialog>
  </main>;
 }
