@@ -177,7 +177,7 @@ def active_snapshot(vault, registry):
         return active, stages, images
 
 
-STAGE_PREFIX = 'import type {Answer} from "../../../packages/game-engine/index.mjs";\nexport type Stage={id:string;title:string;difficulty:string;limit:number;chapter?:string;requiredStars?:number;version?:string;images:[string,string];answers:(Answer&{difficulty?:string})[]};\n'
+STAGE_PREFIX = 'import type {Answer} from "../../../packages/game-engine/index.mjs";\nexport type Stage={id:string;title:string;difficulty:string;limit:number;chapter?:string;requiredStars?:number;version?:string;images:[string,string];thumbnail?:string;cover?:string;answers:(Answer&{difficulty?:string})[]};\n'
 
 
 def export(vault, registry, output):

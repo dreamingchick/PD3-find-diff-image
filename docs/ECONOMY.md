@@ -44,3 +44,11 @@ IndexedDB schema 3 adds a separate missions store while preserving version-2 pro
 The separate current-day ledger is deliberately not exported/restored with portable progress: restoring an older wallet does not reset claimed goals or compensate overwritten coins. Backup UI explains this boundary. Daily ledger follows a monotonic greatest-seen day, so rolling the device clock backward cannot recreate past claims; rewards wait until time catches up. Advancing/resetting clocks or clearing browser storage is not secure against local manipulation; no server anti-cheat is claimed. Goal events use successful transaction time, including resumed attempts crossing midnight. No automatic reward collection occurs.
 
 Validation: five daily engine cases (47 core tests total), twelve new browser cases across four viewports, plus 28 existing growth/collection cases pass locally. Tests cover actual clears, simultaneous claims, midnight, backward clock, backup replacement, version-two migration/old writer rejection and deliberate ledger-write failure with wallet rollback/retry. Synthetic screenshots inspected. The full browser suite now contains 104 cases.
+
+## Practice challenge continue
+
+A failed local challenge may spend 50 coins once per attempt for 30 extra seconds (provisional BALANCE values). A separate IndexedDB receipt and wallet debit commit atomically; replayed click/receipt cannot spend twice. A failed write rolls back both and can be retried. Receipts are not portable progress and old receipts are pruned after seven days when another claim succeeds. Challenge attempts still do not resume after a full reload.
+
+A free conversion to normal mode retains found answers, wrong inputs, used hints and elapsed time, updates browser history and begins ordinary normal-session persistence. Its clear is a normal clear for records/daily goals. Existing first-clear grants remain stage-idempotent. Official ranked play has neither continue nor normal conversion and never spends the practice wallet.
+
+Validation: one new core case and twelve browser cases across four viewports cover one-time debit, second failure, deliberately aborted receipt write/rollback/retry and free conversion with ordinary first-clear/daily boundaries.

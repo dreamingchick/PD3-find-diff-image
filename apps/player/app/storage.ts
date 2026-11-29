@@ -1,5 +1,5 @@
 import {emptyProgress,validateProgress} from "../../../packages/game-engine/progress.mjs";
-import {awardFirstClear,exchangeHint,spendStockHint} from "../../../packages/game-engine/economy.mjs";
+import {awardFirstClear,exchangeHint,spendStockHint,continuePractice} from "../../../packages/game-engine/economy.mjs";
 import {record} from "../../../packages/game-engine/rewards.mjs";
 import {dailyDate,dailyClear,validateDaily,dailyView,claimDaily} from "../../../packages/game-engine/daily.mjs";
 import type {DailyState} from "../../../packages/game-engine/daily.mjs";
@@ -52,6 +52,17 @@ export async function commitClear(id:string,mode:string,entry:Entry):Promise<{pr
  return {progress:{...p,records,sessions,wallet:reward.wallet},value:reward.grant,daily:dailyClear(validateDaily(d),dailyDate(),id,mode,entry.stars)};
 })}
 export async function buyHint(){return edit(p=>{const result=exchangeHint(p.wallet);return {progress:{...p,wallet:result.wallet},value:result.ok}})}
+export function commitContinue(attemptId:string){
+ if(!/^[a-f0-9-]{36}$/.test(attemptId))return Promise.reject(Error('Invalid attempt'));
+ const run=queue.catch(()=>{}).then(async()=>{
+  const d=await db();try{return await new Promise<{progress:Progress;ok:boolean}>((resolve,reject)=>{
+   const tx=d.transaction(['state','missions'],'readwrite'),state=tx.objectStore('state'),ledger=tx.objectStore('missions'),read=state.get('progress'),receipt=ledger.get('continue:'+attemptId);
+   let p:Progress,ok=false,seen=0,failure:unknown;
+   const apply=()=>{if(++seen!==2)return;try{const old=validateProgress(read.result??empty()),spent=continuePractice(old.wallet,!!receipt.result);ok=spent.ok;p=validateProgress({...old,wallet:spent.wallet,revision:old.revision+Number(ok)});if(ok){state.put(p,'progress');ledger.put({at:Date.now()},'continue:'+attemptId);const cursor=ledger.openCursor(IDBKeyRange.bound('continue:','continue:\uffff'));cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;if(c.key!=='continue:'+attemptId&&Number.isFinite(c.value?.at)&&c.value.at<Date.now()-7*86400000)c.delete();c.continue()}}}catch(e){failure=e;tx.abort()}};
+   read.onsuccess=apply;receipt.onsuccess=apply;tx.oncomplete=()=>{if(ok){try{bus()?.postMessage('changed')}catch{}}resolve({progress:p,ok})};tx.onabort=()=>reject(failure??tx.error??Error('Continue aborted'));tx.onerror=()=>reject(failure??tx.error);
+  })}finally{d.close()}
+ });queue=run;return run;
+}
 export async function loadDaily(){return (await edit((p,d)=>{const value=dailyView(validateDaily(d),dailyDate());return {progress:p,value,daily:value.daily}},false)).value}
 export async function claimGoal(id:string){return edit((p,d)=>{const date=dailyDate(),claim=claimDaily(validateDaily(d),date,p.wallet,id);return {progress:{...p,wallet:claim.wallet},value:{ok:claim.ok,view:dailyView(claim.daily,date)},daily:claim.daily}})}
 export async function commitHint(id:string,mode:string,s:Session,source:"free"|"stock"){
