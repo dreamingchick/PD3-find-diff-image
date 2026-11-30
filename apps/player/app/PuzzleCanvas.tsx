@@ -4,13 +4,23 @@ import type {PointerEvent as PE} from "react";
 import {clampView,zoomView,imagePoint} from "../../../packages/game-engine/index.mjs";
 import type {View,Answer} from "../../../packages/game-engine/index.mjs";
 
-type Props={source:string;answers:Answer[];side:number;view:View;setView:(v:View)=>void;found:number[];hint:number|null;onHit:(x:number,y:number,side:number)=>void;onReady:(side:number,ok:boolean)=>void};
-export default function PuzzleCanvas({source,answers,side,view,setView,found,hint,onHit,onReady}:Props){
+type Props={source:string;answers:Answer[];side:number;view:View;setView:(v:View)=>void;found:number[];hint:number|null;feedbackResetKey?:string|number;onHit:(x:number,y:number,side:number)=>'wrong'|void|Promise<'wrong'|void>;onReady:(side:number,ok:boolean)=>void};
+export default function PuzzleCanvas({source,answers,side,view,setView,found,hint,feedbackResetKey,onHit,onReady}:Props){
  const ref=useRef<HTMLCanvasElement>(null),img=useRef<HTMLImageElement|null>(null),current=useRef(view);
  const [cursor,setCursor]=useState<{x:number;y:number}|null>(null),[imageVersion,setImageVersion]=useState(0);
  const readyCallback=useRef(onReady),drawRef=useRef<()=>void>(()=>{}),hintPhase=useRef(0);
  readyCallback.current=onReady;current.current=view;
  const pointers=useRef(new Map<number,{x:number;y:number}>()),moved=useRef(false),start=useRef({x:0,y:0});
+ const [miss,setMiss]=useState<{x:number;y:number}|null>(null),missTimer=useRef<ReturnType<typeof setTimeout>|null>(null),feedbackEpoch=useRef(0),inputSequence=useRef(0);
+ useEffect(()=>{feedbackEpoch.current++;setMiss(null);if(missTimer.current)clearTimeout(missTimer.current);return()=>{feedbackEpoch.current++;if(missTimer.current)clearTimeout(missTimer.current)}},[source,feedbackResetKey]);
+ function submit(x:number,y:number){
+  const epoch=feedbackEpoch.current,sequence=++inputSequence.current;
+  void Promise.resolve(onHit(x,y,side)).then(result=>{
+   if(result!=='wrong'||epoch!==feedbackEpoch.current||sequence!==inputSequence.current)return;
+   if(missTimer.current)clearTimeout(missTimer.current);setMiss({x,y});
+   missTimer.current=setTimeout(()=>setMiss(null),900);
+  }).catch(()=>{/* The caller owns request errors; an unconfirmed input is never marked wrong. */});
+ }
  useEffect(()=>{
   const image=new Image();let active=true;
   image.onload=()=>{if(active){img.current=image;readyCallback.current(side,true);setImageVersion(v=>v+1)}};
@@ -55,9 +65,15 @@ export default function PuzzleCanvas({source,answers,side,view,setView,found,hin
    ctx.shadowColor="#fff7c0";ctx.shadowBlur=16;ctx.strokeStyle="#ffffff";ctx.lineWidth=4;ctx.stroke();
    ctx.restore();
   }
+  if(miss){
+   const x=(view.x+miss.x*view.z)*b.width,y=(view.y+miss.y*view.z)*b.width,r=11;
+   ctx.save();ctx.scale(size/b.width,size/b.width);ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(x-r,y-r);ctx.lineTo(x+r,y+r);ctx.moveTo(x+r,y-r);ctx.lineTo(x-r,y+r);
+   ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=5;ctx.strokeStyle='#ff4b55';ctx.stroke();ctx.restore();
+  }
  }
  drawRef.current=draw;
- useEffect(()=>{drawRef.current()},[view,found,hint,answers,cursor,imageVersion]);
+ useEffect(()=>{drawRef.current()},[view,found,hint,answers,cursor,imageVersion,miss]);
  useEffect(()=>{const c=ref.current;if(!c)return;const observer=new ResizeObserver(()=>drawRef.current());observer.observe(c);return()=>observer.disconnect()},[]);
  useEffect(()=>{
   if(hint===null)return;
@@ -85,14 +101,14 @@ export default function PuzzleCanvas({source,answers,side,view,setView,found,hin
  }
  function up(e:PE<HTMLCanvasElement>){
   if(!pointers.current.has(e.pointerId))return;const p=point(e);pointers.current.delete(e.pointerId);
-  if(!moved.current&&!pointers.current.size){const q=imagePoint(current.current,p.x,p.y);onHit(q.x,q.y,side)}
+  if(!moved.current&&!pointers.current.size){const q=imagePoint(current.current,p.x,p.y);submit(q.x,q.y)}
  }
- return <canvas ref={ref} data-zoom={view.z} role="group" tabIndex={0} aria-describedby="puzzle-help"
+ return <canvas ref={ref} data-zoom={view.z} data-miss-visible={miss!==null} data-miss-x={miss?.x} data-miss-y={miss?.y} role="group" tabIndex={0} aria-describedby="puzzle-help"
   onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))setCursor(imagePoint(current.current,.5,.5))}} onBlur={()=>setCursor(null)}
   onKeyDown={e=>{
    if(["+","=","-","0"].includes(e.key)){e.preventDefault();const v=current.current;changeView(e.key==="0"?{z:1,x:0,y:0}:zoomView(v,v.z*(e.key==="-"?.8:1.25)));return}
    const p=cursor??imagePoint(current.current,.5,.5);
-   if(e.key==="Enter"||e.key===" "){e.preventDefault();onHit(p.x,p.y,side);return}
+   if(e.key==="Enter"||e.key===" "){e.preventDefault();submit(p.x,p.y);return}
    const delta=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]} as Record<string,number[]>)[e.key];if(!delta)return;
    e.preventDefault();const step=(e.shiftKey?.002:.02)/view.z;
    setCursor({x:Math.max(Math.max(0,-view.x/view.z),Math.min(Math.min(1,(1-view.x)/view.z),p.x+delta[0]*step)),y:Math.max(Math.max(0,-view.y/view.z),Math.min(Math.min(1,(1-view.y)/view.z),p.y+delta[1]*step))});

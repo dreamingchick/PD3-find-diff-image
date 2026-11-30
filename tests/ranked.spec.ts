@@ -16,6 +16,14 @@ test.beforeEach(async({page})=>{
 test.afterEach(async({page})=>{await page.goto('about:blank');await db?.close()});
 async function lobby(page:Page){await page.goto('/');await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeEnabled();await page.getByRole('button',{name:'공식 도전',exact:true}).click();await expect(page.getByRole('button',{name:'공식 도전 시작',exact:true})).toBeEnabled()}
 async function start(page:Page){await page.getByRole('button',{name:'공식 도전 시작',exact:true}).click();await expect(page.getByRole('button',{name:'공식 힌트 1',exact:true})).toBeEnabled();return page.getByRole('dialog',{name:'공식 도전 플레이'})}
+
+test('server-confirmed wrong input marks only the selected picture',async({page})=>{
+ await lobby(page);const dialog=await start(page),canvas=dialog.locator('canvas').nth(1),b=(await canvas.boundingBox())!;
+ await page.mouse.click(b.x+b.width*.5,b.y+b.height*.5);
+ await expect(canvas).toHaveAttribute('data-miss-visible','true');
+ await expect(dialog.locator('canvas').first()).toHaveAttribute('data-miss-visible','false');
+ await expect(page.getByText('공식 정답 0 / 5개 · 오답 1회',{exact:true})).toHaveCount(1);
+});
 test('real server-ranked completion registration season and erase never mutate local progress or rewards',async({page},info)=>{
  await lobby(page);const before=await snapshot(page),dialog=await start(page);for(const [i,a] of answers.entries()){const b=(await dialog.locator('canvas').first().boundingBox())!;await page.mouse.click(b.x+b.width*a.x,b.y+b.height*a.y);await expect(page.getByRole('progressbar',{name:'공식 정답'})).toHaveAttribute('aria-valuenow',String(i+1))}
  await expect(page.getByRole('region',{name:'공식 도전 결과'})).toBeFocused();await page.screenshot({path:info.outputPath('ranked-result.png')});await page.getByRole('button',{name:'랭킹으로 돌아가기',exact:true}).click();await expect(page.getByRole('heading',{name:'오늘의 공식 도전'})).toBeFocused();expect(await snapshot(page)).toEqual(before);

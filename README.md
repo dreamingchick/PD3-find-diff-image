@@ -7,6 +7,7 @@
 - [최종 사용자 확인표](docs/FINAL_USER_CHECKLIST.md)
 - [출시 준비 상태](docs/RELEASE_STATUS.md)
 - [공식 도전/권한 경계](docs/RANKED.md)
+- [오답 위치 X 표시](docs/MISS_FEEDBACK.md)
 - [기획](docs/GDD.md), [요구사항](docs/PRD.md), [로드맵](docs/MVP_ROADMAP.md), [개발 기록](docs/DEV_PROGRESS.md)
 
 검증 명령은 `npm ci`, `npm test`, `npm run test:server`, `npm run build`, `npm run test:e2e`입니다. 이미지/검수 워커는 Python requirements 설치 후 각 폴더의 unittest를 실행합니다. 실제 이미지·정답·권리 증빙은 비공개 제작 저장소에 두며 공개 저장소에는 합성 테스트 자료만 둡니다.
