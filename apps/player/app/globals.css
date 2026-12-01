@@ -128,3 +128,5 @@ html[data-large-text=true] .ranked-game .ranked-retry{position:static;width:auto
 .inbox-tools .inbox-file-summary{color:#294a36;font-size:.8125rem;overflow-wrap:anywhere}.inbox-tools .inbox-upload-error{background:#fae9e2;color:#843b25;border:1px solid #c88971;padding:12px;border-radius:10px;font-size:.8125rem;overflow-wrap:anywhere}.inbox-tools .inbox-upload-progress{color:#285d49;font-size:.8125rem}.inbox-tools button{min-height:44px}
 
 .ranked-privacy-notice{margin:0;padding-left:1.25rem;font-size:.8125rem;line-height:1.65;overflow-wrap:anywhere}.ranked-privacy-notice li+li{margin-top:.5rem}
+
+.stage-batch{margin-top:24px}.stage-batch+.stage-batch{border-top:2px solid #c4d2c8;padding-top:24px;margin-top:32px}.stage-batch-heading{font-size:1rem;font-weight:700;letter-spacing:.02em;margin:0 0 14px;color:var(--muted)}
