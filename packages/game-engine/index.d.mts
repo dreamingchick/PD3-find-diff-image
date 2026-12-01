@@ -1,5 +1,7 @@
 export type Hitbox={shape?:"circle";x:number;y:number;r:number}|{shape:"rect";x:number;y:number;w:number;h:number}|{shape:"polygon";points:[number,number][]};
-export type Answer={id:number;x:number;y:number;r:number;hitboxes?:[Hitbox,Hitbox]};
+export type Marker={x:number;y:number;r:number};
+export type Answer={id:number;x:number;y:number;r:number;markers?:[Marker,Marker];hitboxes?:[Hitbox,Hitbox]};
+export function answerMarker(answer:Answer,side?:number):Marker;
 export type View={z:number;x:number;y:number};
 export const answers:Answer[];
 export function contains(x:number,y:number,b:Hitbox):boolean;

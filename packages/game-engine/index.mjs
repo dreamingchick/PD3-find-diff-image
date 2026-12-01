@@ -1,4 +1,5 @@
 export const answers=[{id:1,x:.50,y:.32,r:.13},{id:2,x:.83,y:.14,r:.08},{id:3,x:.63,y:.55,r:.065},{id:4,x:.17,y:.62,r:.08},{id:5,x:.83,y:.84,r:.08}];
+export function answerMarker(answer,side=0){return answer.markers?.[side]??answer;}
 export function contains(x,y,b){
  if(b.shape==="rect")return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
  if(b.shape==="polygon"){

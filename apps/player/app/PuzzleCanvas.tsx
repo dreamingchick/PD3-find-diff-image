@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import type {PointerEvent as PE} from "react";
-import {clampView,zoomView,imagePoint} from "../../../packages/game-engine/index.mjs";
+import {clampView,zoomView,imagePoint,answerMarker} from "../../../packages/game-engine/index.mjs";
 import type {View,Answer} from "../../../packages/game-engine/index.mjs";
 
 type Props={source:string;answers:Answer[];side:number;view:View;setView:(v:View)=>void;found:number[];hint:number|null;feedbackResetKey?:string|number;onHit:(x:number,y:number,side:number)=>'wrong'|void|Promise<'wrong'|void>;onReady:(side:number,ok:boolean)=>void};
@@ -38,7 +38,8 @@ export default function PuzzleCanvas({source,answers,side,view,setView,found,hin
   ctx.drawImage(img.current,0,0,1,1);
   for(const a of answers){
    if(!found.includes(a.id))continue;
-   ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,Math.PI*2);ctx.setLineDash([]);
+   const marker=answerMarker(a,side);
+   ctx.beginPath();ctx.arc(marker.x,marker.y,marker.r,0,Math.PI*2);ctx.setLineDash([]);
    ctx.lineWidth=8/(b.width*view.z);ctx.strokeStyle="#16302a";ctx.stroke();
    ctx.lineWidth=5/(b.width*view.z);ctx.strokeStyle="#d9ff00";ctx.stroke();
   }
@@ -49,7 +50,8 @@ export default function PuzzleCanvas({source,answers,side,view,setView,found,hin
    ctx.lineWidth=2/(b.width*view.z);ctx.strokeStyle="black";ctx.stroke();
   }
   ctx.restore();
-  const target=answers.find(a=>a.id===hint&&!found.includes(a.id));
+  const targetAnswer=answers.find(a=>a.id===hint&&!found.includes(a.id));
+  const target=targetAnswer?answerMarker(targetAnswer,side):undefined;
   if(target){
    // A transparent spotlight leaves the answer bright while dimming the rest.
    const w=b.width,cx=(view.x+target.x*view.z)*w,cy=(view.y+target.y*view.z)*w;
