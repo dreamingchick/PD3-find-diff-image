@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {answers} from '../packages/game-engine/index.mjs';
-async function start(page:import('@playwright/test').Page){await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeEnabled();await page.getByRole('button',{name:/^스테이지 1 ·/}).click();await expect(page.getByRole('button',{name:'힌트 1',exact:true})).toBeEnabled()}
+async function openChapter(page:import('@playwright/test').Page){const chapter=page.getByRole("button",{name:/CHAPTER 01.*일상의 발견/});if(await chapter.isVisible())await chapter.click()}
+async function start(page:import('@playwright/test').Page){await openChapter(page);await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeEnabled();await page.getByRole('button',{name:/^스테이지 1 ·/}).click();await expect(page.getByRole('button',{name:'힌트 1',exact:true})).toBeEnabled()}
 
 test('lobby to completion, records and portable backup',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
@@ -13,7 +14,7 @@ test('lobby to completion, records and portable backup',async({page})=>{
  await expect(page.getByRole('region',{name:'클리어 결과'})).toBeVisible();
  await page.getByRole('button',{name:'메인으로',exact:true}).click();
  await expect(page.getByLabel('누적 별 3 / 3',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'완료 (1)',exact:true}).click();await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeVisible();
+ await openChapter(page);await page.getByRole('button',{name:'완료 (1)',exact:true}).click();await expect(page.getByRole('button',{name:/^스테이지 1 ·/})).toBeVisible();
  await page.getByRole('button',{name:'내 기록',exact:true}).click();await expect(page.getByRole('heading',{name:'나의 발견 기록'})).toBeVisible();
  await page.getByRole('button',{name:'설정',exact:true}).click();
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'백업 다운로드'}).click();const download=await downloadPromise;
@@ -23,7 +24,7 @@ test('lobby to completion, records and portable backup',async({page})=>{
  await expect(page.getByLabel('누적 별 3 / 3',{exact:true})).toBeVisible();
  await page.getByLabel('백업 복원').setInputFiles({name:'progress.json',mimeType:'application/json',buffer:bytes});
  await expect(page.getByText('진행을 복원했습니다.',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'메인',exact:true}).click();await page.getByRole('button',{name:'도전',exact:true}).click();await start(page);
+ await page.getByRole('button',{name:'챕터',exact:true}).click();await openChapter(page);await page.getByRole('button',{name:'도전',exact:true}).click();await start(page);
  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','0');expect(errors).toEqual([]);
 });
 
@@ -32,14 +33,14 @@ test('keyboard play, home and browser reload preserve normal progress',async({pa
  for(let i=0;i<9;i++)await canvas.press('ArrowUp');await canvas.press('Enter');
  await expect(page.getByText('정답!',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'메인으로 돌아가기',exact:true}).click();
- await expect(page.getByRole('button',{name:'이어서 찾기',exact:false})).toBeVisible();
+ await openChapter(page);await expect(page.getByRole('button',{name:'이어서 찾기',exact:false})).toBeVisible();
  await expect.poll(()=>page.evaluate(async()=>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('pd3-progress',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
   try{return await new Promise<number>(resolve=>{const r=db.transaction('state').objectStore('state').get('progress');r.onsuccess=()=>resolve(r.result?.sessions['sample-001']?.found.length??0)})}finally{db.close()}
  })).toBe(1);
- await page.reload();await page.getByRole('button',{name:'이어서 찾기',exact:false}).click();
+ await page.reload();await openChapter(page);await page.getByRole('button',{name:'이어서 찾기',exact:false}).click();
  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','1');
- await page.goBack();await expect(page.getByRole('heading',{name:'어떤 그림을 만나볼까요?'})).toBeVisible();
+ await page.goBack();await expect(page.getByRole('heading',{name:'어떤 세상을 만나볼까요?'})).toBeVisible();
 });
 
 test('direct pinch or wheel zoom allows answers; landscape uses full height',async({page})=>{
@@ -113,3 +114,5 @@ test('hint recenters an offscreen answer and remains selectable while zoomed',as
  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','1');
  await expect(page.getByText('정답!',{exact:true})).toBeVisible();
 });
+
+ test('chapter roadmap and unavailable content',async({page})=>{await page.goto('/');await expect(page.getByRole('region',{name:'챕터 목록'}).getByRole('button')).toHaveCount(8);await expect(page.getByRole('button',{name:/CHAPTER 02.*꿈꾸는 여행/})).toBeDisabled();await openChapter(page);await expect(page.locator('.placeholder-stage')).toHaveCount(39);await expect(page.getByRole('heading',{name:'일상의 발견'})).toBeVisible();await page.getByRole('button',{name:'‹ 챕터 목록'}).click();await expect(page.getByRole('heading',{name:'어떤 세상을 만나볼까요?'})).toBeVisible()});

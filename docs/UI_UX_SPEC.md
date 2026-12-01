@@ -9,3 +9,6 @@ Touch scroll is allowed by default. An explicit Explore switch enables synchroni
 ## Updated gesture and hint behavior
 Play no longer has an Explore switch or zoom buttons. Pinch/wheel zoom and drag work immediately; taps remain active at the current zoom. The lobby retains native vertical scrolling. Compact landscape screens use side rails for controls to maximize picture height. Keyboard +/−/0 zooms or resets the view.
 A free hint lasts three seconds: surroundings are dimmed, the target stays bright, and a white glowing circle breathes with an outward ripple. Offscreen targets are brought into view. Motion reduction keeps the spotlight static. A correct tap immediately removes the spotlight.
+
+## Approved chapter UI (2026-12-02)
+Ivory and sage chapter cards, eight chapter names, four-column stage collection at all viewport widths, chapter progress and unavailable chapter indicators. The repository currently contains one development sample; remaining Chapter 01 slots are explicitly marked as unregistered and later chapters are disabled. No production assets or answers are fabricated. Existing mode, records, backup and play behavior retained. Difficulty labels are existing sample metadata; the reviewed 40-stage difficulty baseline remains in CONTENT_PIPELINE.md.
