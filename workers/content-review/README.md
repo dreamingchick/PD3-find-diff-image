@@ -1,5 +1,9 @@
 # Private review gate
 
+Offline drafts may opt in to `draft.geometryVersion: 2`. Each region then requires exactly two normalized `markers` (`x,y,r`) and `hitboxes` (rect, circle or simple polygon), ordered original/modified. The pixel `box` remains the shared changed-pixel coverage boundary; it is not used to regenerate either side's authored hit geometry. Each marker must identify only its own answer on that side. Finite coordinates, shape bounds, nonempty/simple polygons and star requirements are checked. The content digest binds this geometry and `requiredStars`; the exported stage preserves them. Legacy drafts keep their original canonical digest and shared rectangular behavior. A legacy draft containing side geometry is rejected rather than silently stripped.
+
+`validate_content` is a preflight for unsigned offline drafts. It checks decoded image bytes, pixels and geometry; it cannot submit, approve or stage anything. `validate_package`, submission and export still require an exact review request and an immutable trusted local decision. The browser Studio and hosted intake do not yet author v2 drafts; prepare these privately for the offline gate. No real approval is created by the geometry adapter. The player draws found-answer rings and hint spotlights using the marker for the displayed side while judging against that side's hitbox.
+
 An offline tool for a trusted operator on the private asset workstation. Install the existing `workers/image-pipeline/requirements.txt` dependencies. No account, network, hosting or paid resource is created.
 
 Studio's **검수 요청 파일 만들기** requires classified changes (at most two of each type), current pixel QA, a complete test play and manual visual confirmation. The downloaded request is still private and is not automatically submitted or approved.

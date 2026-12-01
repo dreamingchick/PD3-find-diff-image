@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+import geometry
 
 LEVELS = {'easy': 5, 'normal': 6, 'hard': 7}
 TYPES = {'add', 'remove', 'color', 'size', 'move', 'rotate', 'shape', 'detail', 'count'}
@@ -40,6 +41,11 @@ def text(value, limit):
 def parse_draft(value):
     require(isinstance(value, dict), 'invalid draft')
     d = value
+    geometry_version = d.get('geometryVersion', 1)
+    require(type(geometry_version) is int and geometry_version in (1, 2), 'unsupported geometry version')
+    require(geometry_version == 2 or 'requiredStars' not in d, 'requiredStars needs geometry version 2')
+    if geometry_version == 2:
+        require(integer(d.get('requiredStars', 0), 0, 1000000), 'invalid star requirement')
     require(text(d.get('id'), 80) and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', d['id']) and d['id'] not in ('__proto__', 'constructor', 'prototype'), 'invalid stage ID')
     require(text(d.get('title'), 120) and d['title'].strip(), 'invalid title')
     require(text(d.get('chapter', ''), 80) and text(d.get('notes', ''), 2000), 'invalid metadata')
@@ -58,9 +64,18 @@ def parse_draft(value):
         for previous in parsed:
             a = previous['box']
             require(not (x0 <= a[2] and x1 >= a[0] and y0 <= a[3] and y1 >= a[1]), 'overlapping or touching boxes')
-        parsed.append({'id': r['id'], 'box': box[:], 'difficulty': r['difficulty'], 'changeType': r['changeType']})
+        region = {'id': r['id'], 'box': box[:], 'difficulty': r['difficulty'], 'changeType': r['changeType']}
+        if geometry_version == 2:
+            region.update(geometry.region_geometry(r))
+        else:
+            require(not any(k in r for k in ('markers', 'hitboxes')), 'side geometry needs geometry version 2')
+        parsed.append(region)
     require(max(Counter(r['changeType'] for r in parsed).values()) <= 2, 'more than two answers of one type')
-    return {'id': d['id'], 'title': d['title'], 'chapter': d.get('chapter', ''), 'notes': d.get('notes', ''), 'difficulty': d['difficulty'], 'limit': d['limit'], 'resolution': d['resolution'], 'regions': parsed}
+    result = {'id': d['id'], 'title': d['title'], 'chapter': d.get('chapter', ''), 'notes': d.get('notes', ''), 'difficulty': d['difficulty'], 'limit': d['limit'], 'resolution': d['resolution'], 'regions': parsed}
+    if geometry_version == 2:
+        geometry.validate_markers(parsed)
+        result.update(geometryVersion=2, requiredStars=d.get('requiredStars', 0))
+    return result
 
 
 def canonical(draft, images):
@@ -68,7 +83,8 @@ def canonical(draft, images):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
 
-def validate_package(raw, expected=None):
+def validate_content(raw):
+    """Check draft bytes and geometry only; never authorizes submission or export."""
     require(len(raw) <= MAX_PACKAGE, 'package exceeds 50MB')
     def unique(pairs):
         result = {}
@@ -98,9 +114,6 @@ def validate_package(raw, expected=None):
         pixels.append(rgba)
         binaries.append((binary, match[1]))
     digest = hashlib.sha256(canonical(draft, images)).hexdigest()
-    request = value.get('reviewRequest')
-    require(isinstance(request, dict) and type(request.get('version')) is int and request['version'] == 1 and request.get('contentDigest') == digest and request.get('testPlayCleared') is True and request.get('semanticReviewConfirmed') is True, 'missing or stale review request')
-    require(expected is None or digest == expected, 'stored revision changed')
     # Browser QA assertions are never used as proof. Recompute from decoded bytes.
     changed = np.any(pixels[0] != pixels[1], axis=2)
     union = np.zeros(changed.shape, dtype=bool)
@@ -112,7 +125,15 @@ def validate_package(raw, expected=None):
         counts.append(count)
         union[y0:y1, x0:x1] = True
     require(not np.any(changed & ~union), 'changed pixels outside declared regions')
-    return {'digest': digest, 'draft': draft, 'binaries': binaries, 'counts': counts}
+    return {'digest': digest, 'draft': draft, 'binaries': binaries, 'counts': counts, 'reviewRequest': value.get('reviewRequest')}
+
+
+def validate_package(raw, expected=None):
+    result = validate_content(raw)
+    request = result.pop('reviewRequest')
+    require(isinstance(request, dict) and type(request.get('version')) is int and request['version'] == 1 and request.get('contentDigest') == result['digest'] and request.get('testPlayCleared') is True and request.get('semanticReviewConfirmed') is True, 'missing or stale review request')
+    require(expected is None or result['digest'] == expected, 'stored revision changed')
+    return result
 
 
 def read_limited(path):
@@ -214,9 +235,15 @@ def stage_value(result):
     for r in d['regions']:
         x0, y0, x1, y1 = r['box']
         box = {'shape': 'rect', 'x': x0/n, 'y': y0/n, 'w': (x1-x0)/n, 'h': (y1-y0)/n}
-        answers.append({'id': r['id'], 'x': (x0+x1)/(2*n), 'y': (y0+y1)/(2*n), 'r': max(x1-x0, y1-y0)/(2*n), 'hitboxes': [box.copy(), box.copy()], 'difficulty': r['difficulty']})
+        answer = {'id': r['id'], 'x': (x0+x1)/(2*n), 'y': (y0+y1)/(2*n), 'r': max(x1-x0, y1-y0)/(2*n), 'hitboxes': [box.copy(), box.copy()], 'difficulty': r['difficulty']}
+        if d.get('geometryVersion') == 2:
+            answer.update(r['markers'][0], markers=[m.copy() for m in r['markers']], hitboxes=[geometry.hitbox(b) for b in r['hitboxes']])
+        answers.append(answer)
     images = [f'/qa/{digest}-{side}.{extension}' for side, (_, extension) in enumerate(result['binaries'])]
-    return {'id': d['id'], 'title': d['title'], 'chapter': d['chapter'], 'difficulty': d['difficulty'], 'limit': d['limit'], 'version': digest, 'images': images, 'answers': answers}
+    stage = {'id': d['id'], 'title': d['title'], 'chapter': d['chapter'], 'difficulty': d['difficulty'], 'limit': d['limit'], 'version': digest, 'images': images, 'answers': answers}
+    if d.get('geometryVersion') == 2:
+        stage['requiredStars'] = d['requiredStars']
+    return stage
 
 
 def stage(vault, digest, output, target='staging'):
